@@ -1,0 +1,1758 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Reloj de Arena — Temporizador Visual</title>
+  <style>
+    /* ==========================================================================
+       VARIABLES DE DISEÑO Y PALETA DE COLORES
+       ========================================================================== */
+    :root {
+      --bg-cream: #F7F5EE;
+      --bg-card: #FFFFFF;
+      --bg-subtle: #EFECE2;
+      --text-main: #1E293B;
+      --text-muted: #64748B;
+      --border-soft: #E2DDD0;
+
+      /* Acentos principales */
+      --teal: #14B8A6;
+      --teal-dark: #0D9488;
+      --cyan: #06B6D4;
+      --emerald: #10B981;
+      --amber: #F59E0B;
+
+      /* Sombras y radios */
+      --shadow-sm: 0 2px 8px rgba(30, 41, 59, 0.05);
+      --shadow-md: 0 10px 30px -5px rgba(20, 184, 166, 0.12), 0 4px 12px rgba(30, 41, 59, 0.04);
+      --shadow-lg: 0 20px 40px -10px rgba(15, 23, 42, 0.12);
+      --radius-lg: 24px;
+      --radius-md: 16px;
+      --radius-sm: 12px;
+      --radius-full: 9999px;
+
+      /* Tipografías del sistema limpias y monoespaciadas */
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      background-color: var(--bg-cream);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      overflow-x: hidden;
+      line-height: 1.5;
+    }
+
+    /* Fondo ambiental sutil */
+    body {
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(20, 184, 166, 0.07) 0%, transparent 45%),
+        radial-gradient(circle at 85% 85%, rgba(6, 182, 212, 0.07) 0%, transparent 45%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100dvh;
+      padding: 16px;
+    }
+
+    /* ==========================================================================
+       CONTENEDOR PRINCIPAL Y VISTAS
+       ========================================================================== */
+    .app-shell {
+      width: 100%;
+      max-width: 480px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .screen {
+      width: 100%;
+      transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .screen.hidden {
+      display: none;
+      opacity: 0;
+      transform: translateY(12px);
+    }
+
+    /* ==========================================================================
+       PANTALLA 1: CONFIGURACIÓN (INICIO)
+       ========================================================================== */
+    .setup-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-lg);
+      padding: 28px 22px;
+      box-shadow: var(--shadow-lg);
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    .header-brand {
+      text-align: center;
+    }
+
+    .badge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(20, 184, 166, 0.1);
+      color: var(--teal-dark);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 5px 12px;
+      border-radius: var(--radius-full);
+      margin-bottom: 10px;
+    }
+
+    .header-brand h1 {
+      font-size: 1.65rem;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      color: var(--text-main);
+    }
+
+    .header-brand p {
+      font-size: 0.92rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* Selector de Tiempo (Horas, Minutos, Segundos) */
+    .time-picker-grid {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr auto 1fr;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-cream);
+      padding: 16px 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-soft);
+    }
+
+    .time-unit {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .time-unit label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+
+    .step-btn {
+      width: 100%;
+      max-width: 68px;
+      height: 32px;
+      border: 1px solid var(--border-soft);
+      background: var(--bg-card);
+      color: var(--text-main);
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s ease;
+      user-select: none;
+    }
+
+    .step-btn:hover {
+      border-color: var(--teal);
+      color: var(--teal-dark);
+      background: rgba(20, 184, 166, 0.06);
+    }
+
+    .step-btn:active {
+      transform: scale(0.94);
+    }
+
+    .time-input {
+      width: 100%;
+      max-width: 74px;
+      height: 54px;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: var(--text-main);
+      background: var(--bg-card);
+      border: 2px solid var(--border-soft);
+      border-radius: var(--radius-sm);
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      -moz-appearance: textfield;
+    }
+
+    .time-input::-webkit-outer-spin-button,
+    .time-input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    .time-input:focus {
+      border-color: var(--teal);
+      box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.18);
+    }
+
+    .time-colon {
+      font-family: var(--font-mono);
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      padding-top: 18px;
+    }
+
+    /* Presets rápidos */
+    .section-label {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .presets-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .preset-chip {
+      flex: 1 1 auto;
+      min-width: 62px;
+      padding: 8px 10px;
+      border-radius: var(--radius-full);
+      border: 1px solid var(--border-soft);
+      background: var(--bg-cream);
+      color: var(--text-main);
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      text-align: center;
+    }
+
+    .preset-chip:hover {
+      border-color: var(--teal);
+      background: rgba(20, 184, 166, 0.08);
+      color: var(--teal-dark);
+    }
+
+    .preset-chip.active {
+      background: linear-gradient(135deg, var(--teal), var(--cyan));
+      color: #FFFFFF;
+      border-color: transparent;
+      box-shadow: 0 4px 12px rgba(20, 184, 166, 0.28);
+    }
+
+    /* Selector de Color de Arena */
+    .theme-selector {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .theme-option {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 8px;
+      border-radius: var(--radius-sm);
+      border: 2px solid var(--border-soft);
+      background: var(--bg-card);
+      cursor: pointer;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-main);
+      transition: all 0.2s ease;
+    }
+
+    .theme-option:hover {
+      border-color: #CBD5E1;
+    }
+
+    .theme-option.selected {
+      border-color: var(--teal);
+      background: rgba(20, 184, 166, 0.06);
+    }
+
+    .theme-swatch {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      box-shadow: inset 0 1px 2px rgba(255,255,255,0.6), 0 1px 3px rgba(0,0,0,0.15);
+    }
+
+    /* Mensaje de validación inline */
+    .validation-msg {
+      font-size: 0.82rem;
+      color: #E11D48;
+      text-align: center;
+      min-height: 18px;
+      font-weight: 500;
+      margin-top: -10px;
+    }
+
+    /* Botón Principal de Inicio */
+    .btn-primary-start {
+      width: 100%;
+      padding: 16px 24px;
+      border: none;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, var(--teal) 0%, var(--cyan) 100%);
+      color: #FFFFFF;
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      box-shadow: 0 10px 24px -6px rgba(20, 184, 166, 0.45);
+      transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+    }
+
+    .btn-primary-start:hover {
+      filter: brightness(1.04);
+      transform: translateY(-1px);
+      box-shadow: 0 14px 28px -6px rgba(20, 184, 166, 0.55);
+    }
+
+    .btn-primary-start:active {
+      transform: translateY(1px) scale(0.99);
+    }
+
+    /* ==========================================================================
+       PANTALLA 2: RELOJ DE ARENA ACTIVO
+       ========================================================================== */
+    .active-layout {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      min-height: calc(100dvh - 32px);
+      max-height: 780px;
+      gap: 12px;
+    }
+
+    /* Barra superior discreta */
+    .top-bar {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 6px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      padding: 6px 14px;
+      border-radius: var(--radius-full);
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--emerald);
+      transition: background-color 0.3s;
+    }
+
+    .status-dot.paused {
+      background: var(--amber);
+    }
+
+    .status-dot.finished {
+      background: var(--cyan);
+      animation: pingDot 1.2s infinite;
+    }
+
+    @keyframes pingDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.5); opacity: 0.5; }
+    }
+
+    .icon-btn-sound {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1px solid var(--border-soft);
+      background: var(--bg-card);
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+      transition: all 0.2s ease;
+    }
+
+    .icon-btn-sound:hover {
+      border-color: var(--teal);
+      color: var(--teal-dark);
+    }
+
+    /* Contenedor central del Canvas del Reloj */
+    .canvas-stage {
+      position: relative;
+      width: 100%;
+      flex: 1 1 auto;
+      min-height: 310px;
+      max-height: 440px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #hourglassCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Banner flotante de finalización */
+    .completion-banner {
+      position: absolute;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%) translateY(10px);
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(8px);
+      border: 1.5px solid var(--teal);
+      color: var(--teal-dark);
+      padding: 8px 18px;
+      border-radius: var(--radius-full);
+      font-weight: 700;
+      font-size: 0.92rem;
+      box-shadow: 0 10px 25px rgba(20, 184, 166, 0.25);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .completion-banner.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Lectura Digital del Temporizador */
+    .digital-readout-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 12px 24px;
+      text-align: center;
+      box-shadow: var(--shadow-sm);
+      width: 100%;
+      max-width: 340px;
+    }
+
+    .digital-time {
+      font-family: var(--font-mono);
+      font-size: clamp(2.1rem, 8vw, 2.75rem);
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: var(--text-main);
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .digital-meta {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 6px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .progress-track {
+      width: 90px;
+      height: 6px;
+      background: var(--bg-subtle);
+      border-radius: var(--radius-full);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, var(--teal), var(--cyan));
+      border-radius: var(--radius-full);
+      transition: width 0.1s linear;
+    }
+
+    /* Controles Inferiores (3 botones claros) */
+    .controls-dock {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1.35fr 1fr 1fr;
+      gap: 10px;
+      padding-bottom: 4px;
+    }
+
+    .ctrl-btn {
+      border: none;
+      border-radius: var(--radius-md);
+      padding: 14px 10px;
+      font-family: var(--font-sans);
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: all 0.18s ease;
+      user-select: none;
+    }
+
+    .ctrl-btn svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    .ctrl-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* Botón 1: Pausar / Reanudar */
+    .btn-toggle {
+      background: linear-gradient(135deg, var(--teal) 0%, var(--cyan) 100%);
+      color: #FFFFFF;
+      box-shadow: 0 8px 20px -4px rgba(20, 184, 166, 0.4);
+    }
+
+    .btn-toggle.is-paused {
+      background: linear-gradient(135deg, var(--emerald) 0%, var(--teal) 100%);
+      box-shadow: 0 8px 20px -4px rgba(16, 185, 129, 0.4);
+    }
+
+    .btn-toggle:hover {
+      filter: brightness(1.05);
+    }
+
+    /* Botón 2 y 3: Reiniciar e Inicio */
+    .btn-secondary {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border-soft);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--teal);
+      color: var(--teal-dark);
+      background: rgba(20, 184, 166, 0.04);
+    }
+
+    @media (min-width: 420px) {
+      .ctrl-btn {
+        flex-direction: row;
+        padding: 15px 14px;
+        font-size: 0.94rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <main class="app-shell">
+    <!-- ======================================================================
+         PANTALLA 1: CONFIGURACIÓN INICIAL
+         ====================================================================== -->
+    <section id="setupScreen" class="screen" aria-label="Configuración del temporizador">
+      <div class="setup-card">
+        <div class="header-brand">
+          <span class="badge-pill">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 22h14"/><path d="M5 2h14"/><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"/><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/></svg>
+            Temporizador Visual
+          </span>
+          <h1>Reloj de Arena</h1>
+          <p>Define la duración y observa el paso del tiempo</p>
+        </div>
+
+        <!-- Selector Numérico H : M : S -->
+        <div>
+          <span class="section-label">Duración personalizada</span>
+          <div class="time-picker-grid">
+            <!-- Horas -->
+            <div class="time-unit">
+              <label for="inputHours">Horas</label>
+              <button type="button" class="step-btn" data-unit="hours" data-delta="1" aria-label="Sumar 1 hora">+</button>
+              <input id="inputHours" class="time-input" type="number" min="0" max="23" value="00" inputmode="numeric" />
+              <button type="button" class="step-btn" data-unit="hours" data-delta="-1" aria-label="Restar 1 hora">−</button>
+            </div>
+
+            <div class="time-colon">:</div>
+
+            <!-- Minutos -->
+            <div class="time-unit">
+              <label for="inputMinutes">Minutos</label>
+              <button type="button" class="step-btn" data-unit="minutes" data-delta="1" aria-label="Sumar 1 minuto">+</button>
+              <input id="inputMinutes" class="time-input" type="number" min="0" max="59" value="03" inputmode="numeric" />
+              <button type="button" class="step-btn" data-unit="minutes" data-delta="-1" aria-label="Restar 1 minuto">−</button>
+            </div>
+
+            <div class="time-colon">:</div>
+
+            <!-- Segundos -->
+            <div class="time-unit">
+              <label for="inputSeconds">Segundos</label>
+              <button type="button" class="step-btn" data-unit="seconds" data-delta="5" aria-label="Sumar 5 segundos">+</button>
+              <input id="inputSeconds" class="time-input" type="number" min="0" max="59" value="00" inputmode="numeric" />
+              <button type="button" class="step-btn" data-unit="seconds" data-delta="-5" aria-label="Restar 5 segundos">−</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Presets Rápidos -->
+        <div>
+          <span class="section-label">Tiempos rápidos</span>
+          <div class="presets-row" id="presetsContainer">
+            <button type="button" class="preset-chip" data-seconds="60">1 min</button>
+            <button type="button" class="preset-chip active" data-seconds="180">3 min</button>
+            <button type="button" class="preset-chip" data-seconds="300">5 min</button>
+            <button type="button" class="preset-chip" data-seconds="600">10 min</button>
+            <button type="button" class="preset-chip" data-seconds="1500">25 min</button>
+          </div>
+        </div>
+
+        <!-- Selector de Color de Arena -->
+        <div>
+          <span class="section-label">Tono de la arena</span>
+          <div class="theme-selector" id="themeSelector">
+            <button type="button" class="theme-option selected" data-theme="turquoise">
+              <span class="theme-swatch" style="background: linear-gradient(135deg, #14B8A6, #06B6D4);"></span>
+              Turquesa
+            </button>
+            <button type="button" class="theme-option" data-theme="emerald">
+              <span class="theme-swatch" style="background: linear-gradient(135deg, #10B981, #34D399);"></span>
+              Esmeralda
+            </button>
+            <button type="button" class="theme-option" data-theme="gold">
+              <span class="theme-swatch" style="background: linear-gradient(135deg, #F59E0B, #FBBF24);"></span>
+              Dorada
+            </button>
+          </div>
+        </div>
+
+        <div id="validationMsg" class="validation-msg" role="alert"></div>
+
+        <button type="button" id="btnStart" class="btn-primary-start">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+          Iniciar reloj
+        </button>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         PANTALLA 2: RELOJ DE ARENA ACTIVO
+         ====================================================================== -->
+    <section id="activeScreen" class="screen hidden" aria-label="Reloj de arena en funcionamiento">
+      <div class="active-layout">
+        <!-- Barra superior de estado y sonido -->
+        <header class="top-bar">
+          <div class="status-pill">
+            <span id="statusDot" class="status-dot"></span>
+            <span id="statusText">En curso</span>
+          </div>
+
+          <button type="button" id="btnSoundToggle" class="icon-btn-sound" title="Activar o silenciar sonido" aria-label="Alternar sonido">
+            <!-- Icono sonido activo por defecto -->
+            <svg id="iconSoundOn" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>
+            <svg id="iconSoundOff" style="display:none;" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg>
+          </button>
+        </header>
+
+        <!-- Escenario Principal: HTML5 Canvas -->
+        <div class="canvas-stage" id="canvasStage">
+          <canvas id="hourglassCanvas"></canvas>
+
+          <div id="completionBanner" class="completion-banner" role="status">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            ¡Tiempo completado!
+          </div>
+        </div>
+
+        <!-- Indicador Digital Limpio -->
+        <div class="digital-readout-card">
+          <div id="digitalDisplay" class="digital-time">03:00</div>
+          <div class="digital-meta">
+            <div class="progress-track">
+              <div id="progressFill" class="progress-fill"></div>
+            </div>
+            <span id="percentDisplay">100% restante</span>
+          </div>
+        </div>
+
+        <!-- Tres Controles Claros -->
+        <div class="controls-dock">
+          <!-- 1. Pausar / Reanudar -->
+          <button type="button" id="btnTogglePause" class="ctrl-btn btn-toggle">
+            <svg id="iconPause" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"></rect><rect x="14" y="4" width="4" height="16" rx="1"></rect></svg>
+            <svg id="iconResume" style="display:none;" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+            <span id="labelTogglePause">Pausar</span>
+          </button>
+
+          <!-- 2. Reiniciar -->
+          <button type="button" id="btnReset" class="ctrl-btn btn-secondary">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+            <span>Reiniciar</span>
+          </button>
+
+          <!-- 3. Inicio -->
+          <button type="button" id="btnHome" class="ctrl-btn btn-secondary">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            <span>Inicio</span>
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    /**
+     * ============================================================================
+     * RELOJ DE ARENA INTERACTIVO - LÓGICA, FÍSICA DE PARTÍCULAS Y RENDERIZADO
+     * ============================================================================
+     */
+    (() => {
+      'use strict';
+
+      /* --------------------------------------------------------------------------
+         1. PALETAS DE COLORES DE LA ARENA
+         -------------------------------------------------------------------------- */
+      const SAND_THEMES = {
+        turquoise: {
+          name: 'Turquesa',
+          topLight: '#5EEAD4',
+          topMid: '#14B8A6',
+          topDeep: '#0F766E',
+          streamCore: '#CFFAFE',
+          streamGlow: '#06B6D4',
+          sparkle: '#FFFFFF',
+          accentHex: '#14B8A6'
+        },
+        emerald: {
+          name: 'Esmeralda',
+          topLight: '#6EE7B7',
+          topMid: '#10B981',
+          topDeep: '#047857',
+          streamCore: '#D1FAE5',
+          streamGlow: '#10B981',
+          sparkle: '#ECFDF5',
+          accentHex: '#10B981'
+        },
+        gold: {
+          name: 'Dorada',
+          topLight: '#FDE68A',
+          topMid: '#F59E0B',
+          topDeep: '#B45309',
+          streamCore: '#FEF3C7',
+          streamGlow: '#F59E0B',
+          sparkle: '#FFFBEB',
+          accentHex: '#F59E0B'
+        }
+      };
+
+      /* --------------------------------------------------------------------------
+         2. ESTADO GLOBAL DE LA APLICACIÓN
+         -------------------------------------------------------------------------- */
+      const state = {
+        screen: 'setup',         // 'setup' | 'active'
+        totalDurationMs: 180000, // Duración configurada en ms (3 min por defecto)
+        remainingMs: 180000,     // Tiempo restante en ms
+        isRunning: false,        // True cuando el tiempo está corriendo
+        isPaused: false,         // True cuando el usuario pausó manualmente
+        isCompleted: false,      // True al llegar a 00:00
+        soundEnabled: true,      // Sonido sintetizado Web Audio API
+        themeKey: 'turquoise',   // Tema visual actual
+
+        // Control de tiempo preciso con performance.now()
+        lastFrameTime: 0,
+
+        // Animación de volteo 180° del reloj de arena
+        flipProgress: 1,         // 0 -> 1 (1 = rotación completada)
+        isFlipping: false,
+        flipDurationMs: 650,
+        flipElapsedMs: 0,
+
+        // Pulso luminoso al finalizar
+        completionPulse: 0
+      };
+
+      /* --------------------------------------------------------------------------
+         3. REFERENCIAS AL DOM
+         -------------------------------------------------------------------------- */
+      const dom = {
+        setupScreen: document.getElementById('setupScreen'),
+        activeScreen: document.getElementById('activeScreen'),
+
+        inputHours: document.getElementById('inputHours'),
+        inputMinutes: document.getElementById('inputMinutes'),
+        inputSeconds: document.getElementById('inputSeconds'),
+        stepBtns: document.querySelectorAll('.step-btn'),
+        presetChips: document.querySelectorAll('.preset-chip'),
+        themeOptions: document.querySelectorAll('.theme-option'),
+        validationMsg: document.getElementById('validationMsg'),
+        btnStart: document.getElementById('btnStart'),
+
+        statusDot: document.getElementById('statusDot'),
+        statusText: document.getElementById('statusText'),
+        btnSoundToggle: document.getElementById('btnSoundToggle'),
+        iconSoundOn: document.getElementById('iconSoundOn'),
+        iconSoundOff: document.getElementById('iconSoundOff'),
+
+        canvasStage: document.getElementById('canvasStage'),
+        canvas: document.getElementById('hourglassCanvas'),
+        completionBanner: document.getElementById('completionBanner'),
+
+        digitalDisplay: document.getElementById('digitalDisplay'),
+        progressFill: document.getElementById('progressFill'),
+        percentDisplay: document.getElementById('percentDisplay'),
+
+        btnTogglePause: document.getElementById('btnTogglePause'),
+        iconPause: document.getElementById('iconPause'),
+        iconResume: document.getElementById('iconResume'),
+        labelTogglePause: document.getElementById('labelTogglePause'),
+        btnReset: document.getElementById('btnReset'),
+        btnHome: document.getElementById('btnHome')
+      };
+
+      const ctx = dom.canvas.getContext('2d');
+
+      /* --------------------------------------------------------------------------
+         4. SINTETIZADOR DE SONIDO SUAVE (WEB AUDIO API)
+         -------------------------------------------------------------------------- */
+      let audioCtx = null;
+
+      function ensureAudioContext() {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (AudioContextClass) {
+            audioCtx = new AudioContextClass();
+          }
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+      }
+
+      // Sonido sutil tipo roce de cristal al voltear el reloj
+      function playFlipSound() {
+        if (!state.soundEnabled) return;
+        try {
+          ensureAudioContext();
+          if (!audioCtx) return;
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(320, now);
+          osc.frequency.exponentialRampToValueAtTime(520, now + 0.25);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.05, now + 0.08);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.35);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.36);
+        } catch (e) {}
+      }
+
+      // Acorde armónico cristalino al completarse el tiempo
+      function playCompletionChime() {
+        if (!state.soundEnabled) return;
+        try {
+          ensureAudioContext();
+          if (!audioCtx) return;
+          const notes = [523.25, 659.25, 783.99, 1046.50]; // Do5, Mi5, Sol5, Do6
+          const now = audioCtx.currentTime;
+
+          notes.forEach((freq, idx) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            const startTime = now + idx * 0.14;
+
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, startTime);
+
+            gain.gain.setValueAtTime(0.0001, startTime);
+            gain.gain.linearRampToValueAtTime(0.09, startTime + 0.04);
+            gain.gain.exponentialRampToValueAtTime(0.0001, startTime + 1.4);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(startTime);
+            osc.stop(startTime + 1.45);
+          });
+        } catch (e) {}
+      }
+
+      /* --------------------------------------------------------------------------
+         5. SISTEMA DE PARTÍCULAS DE ARENA (CHORRO, GRANOS Y POLVO DE REBOTE)
+         -------------------------------------------------------------------------- */
+      const fallingGrains = [];
+      const splashParticles = [];
+      const MAX_GRAINS = 85;
+      const MAX_SPLASH = 36;
+
+      function resetParticles() {
+        fallingGrains.length = 0;
+        splashParticles.length = 0;
+      }
+
+      // Crea granos luminosos cayendo desde el cuello hacia la cima del montículo inferior
+      function spawnFallingGrain(neckX, neckY, moundPeakY) {
+        if (fallingGrains.length >= MAX_GRAINS) return;
+        const spread = (Math.random() - 0.5) * 3.2;
+        fallingGrains.push({
+          x: neckX + spread,
+          y: neckY + Math.random() * 6,
+          vx: spread * 0.12,
+          vy: 110 + Math.random() * 95, // px/seg
+          size: 1.2 + Math.random() * 1.4,
+          alpha: 0.65 + Math.random() * 0.35,
+          isSparkle: Math.random() < 0.22,
+          targetY: moundPeakY
+        });
+      }
+
+      // Crea micro-partículas de polvo/rebote al impactar la cima del montículo
+      function spawnSplashDust(impactX, impactY) {
+        if (splashParticles.length >= MAX_SPLASH) return;
+        const count = 2;
+        for (let i = 0; i < count; i++) {
+          const dir = Math.random() < 0.5 ? -1 : 1;
+          splashParticles.push({
+            x: impactX + (Math.random() - 0.5) * 4,
+            y: impactY - 1,
+            vx: dir * (18 + Math.random() * 34),
+            vy: -(16 + Math.random() * 28),
+            life: 1.0,
+            decay: 2.2 + Math.random() * 1.5,
+            size: 1.0 + Math.random() * 1.3
+          });
+        }
+      }
+
+      function updateParticles(dtSec, neckX, neckY, moundPeakY, shouldEmit) {
+        if (shouldEmit) {
+          // Emitir varios granos por frame según delta time
+          const emitCount = Math.min(5, Math.ceil(dtSec * 160));
+          for (let i = 0; i < emitCount; i++) {
+            spawnFallingGrain(neckX, neckY, moundPeakY);
+          }
+        }
+
+        // Actualizar granos en caída
+        for (let i = fallingGrains.length - 1; i >= 0; i--) {
+          const g = fallingGrains[i];
+          g.vy += 260 * dtSec; // Gravedad suave
+          g.x += g.vx * dtSec;
+          g.y += g.vy * dtSec;
+
+          if (g.y >= moundPeakY) {
+            if (Math.random() < 0.35) {
+              spawnSplashDust(g.x, moundPeakY);
+            }
+            fallingGrains.splice(i, 1);
+          }
+        }
+
+        // Actualizar polvo de impacto
+        for (let i = splashParticles.length - 1; i >= 0; i--) {
+          const p = splashParticles[i];
+          p.vy += 120 * dtSec;
+          p.x += p.vx * dtSec;
+          p.y += p.vy * dtSec;
+          p.life -= p.decay * dtSec;
+          if (p.life <= 0) {
+            splashParticles.splice(i, 1);
+          }
+        }
+      }
+
+      /* --------------------------------------------------------------------------
+         6. GEOMETRÍA Y RENDERIZADO DEL RELOJ DE ARENA EN CANVAS (RETINA / HIDPI)
+         -------------------------------------------------------------------------- */
+      let canvasWidth = 360;
+      let canvasHeight = 400;
+
+      function resizeCanvas() {
+        if (!dom.canvasStage || state.screen !== 'active') return;
+        const rect = dom.canvasStage.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+
+        canvasWidth = Math.max(240, rect.width);
+        canvasHeight = Math.max(280, rect.height);
+
+        dom.canvas.width = Math.round(canvasWidth * dpr);
+        dom.canvas.height = Math.round(canvasHeight * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      window.addEventListener('resize', () => {
+        resizeCanvas();
+      });
+
+      /**
+       * Calcula el semiancho interno del cristal en una coordenada Y relativa al centro (0,0)
+       * utilizando curvas Bézier suaves y simétricas para ambos bulbos.
+       */
+      function getGlassInnerHalfWidth(absY, bulbHeight, maxHalfW, neckHalfW) {
+        const t = Math.min(1, Math.max(0, absY / bulbHeight)); // 0 en el cuello, 1 en la base/tapa
+        // Curva en forma de pera / reloj de arena clásico
+        const curve = Math.pow(Math.sin(t * Math.PI * 0.5), 0.78);
+        return neckHalfW + (maxHalfW - neckHalfW) * curve;
+      }
+
+      /**
+       * Dibuja el contorno completo del cristal (superior + cuello + inferior) como Path
+       */
+      function traceGlassPath(ctx, bulbH, maxW, neckW) {
+        ctx.beginPath();
+        // Empezar arriba izquierda
+        ctx.moveTo(-maxW, -bulbH);
+
+        // Lado izquierdo superior hacia el cuello
+        ctx.bezierCurveTo(
+          -maxW, -bulbH * 0.42,
+          -neckW * 1.15, -bulbH * 0.16,
+          -neckW, 0
+        );
+
+        // Cuello hacia abajo izquierda
+        ctx.bezierCurveTo(
+          -neckW * 1.15, bulbH * 0.16,
+          -maxW, bulbH * 0.42,
+          -maxW, bulbH
+        );
+
+        // Base inferior
+        ctx.lineTo(maxW, bulbH);
+
+        // Lado derecho inferior hacia el cuello
+        ctx.bezierCurveTo(
+          maxW, bulbH * 0.42,
+          neckW * 1.15, bulbH * 0.16,
+          neckW, 0
+        );
+
+        // Cuello hacia arriba derecha
+        ctx.bezierCurveTo(
+          neckW * 1.15, -bulbH * 0.16,
+          maxW, -bulbH * 0.42,
+          maxW, -bulbH
+        );
+
+        ctx.closePath();
+      }
+
+      /**
+       * Renderiza el fotograma completo del reloj de arena
+       */
+      function renderHourglass(dtSec) {
+        ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+
+        const theme = SAND_THEMES[state.themeKey] || SAND_THEMES.turquoise;
+
+        // Proporciones responsivas del reloj dentro del canvas
+        const totalH = Math.min(canvasHeight * 0.86, 370);
+        const bulbH = totalH * 0.43;
+        const maxGlassW = Math.min(canvasWidth * 0.34, bulbH * 0.72);
+        const neckW = Math.max(5.5, maxGlassW * 0.082);
+        const capH = Math.max(14, totalH * 0.052);
+        const capW = maxGlassW * 1.18;
+
+        const centerX = canvasWidth * 0.5;
+        const centerY = canvasHeight * 0.5;
+
+        // Fracción restante (1.0 = lleno arriba, 0.0 = todo abajo)
+        const fractionRemaining = state.totalDurationMs > 0
+          ? Math.max(0, Math.min(1, state.remainingMs / state.totalDurationMs))
+          : 0;
+        const fractionElapsed = 1 - fractionRemaining;
+
+        // Efecto de pulso al finalizar
+        if (state.isCompleted) {
+          state.completionPulse += dtSec * 3.2;
+        } else {
+          state.completionPulse = 0;
+        }
+
+        ctx.save();
+        ctx.translate(centerX, centerY);
+
+        // Sombra suave proyectada en la superficie inferior (no rota con el reloj)
+        const shadowScale = state.isFlipping
+          ? 1 - 0.18 * Math.sin(state.flipProgress * Math.PI)
+          : 1;
+        ctx.save();
+        ctx.beginPath();
+        ctx.ellipse(0, bulbH + capH + 14, capW * 0.92 * shadowScale, 9 * shadowScale, 0, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(30, 41, 59, 0.08)';
+        ctx.fill();
+        ctx.restore();
+
+        // Aplicar animación suave de volteo 180° (con ligero escalado en perspectiva)
+        if (state.isFlipping) {
+          // Curva easeInOutCubic
+          const t = state.flipProgress;
+          const eased = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+          const angle = Math.PI * (1 - eased); // Rota de 180° a 0°
+          const zoom = 1 + 0.06 * Math.sin(eased * Math.PI);
+          ctx.scale(zoom, zoom);
+          ctx.rotate(angle);
+        }
+
+        // Halo luminoso sutil alrededor del reloj (se intensifica al completar)
+        const glowRadius = maxGlassW * 1.65;
+        const haloGrad = ctx.createRadialGradient(0, 0, neckW, 0, 0, glowRadius);
+        const pulseAlpha = state.isCompleted
+          ? 0.14 + 0.08 * Math.sin(state.completionPulse)
+          : 0.07;
+        haloGrad.addColorStop(0, hexToRgba(theme.accentHex, pulseAlpha));
+        haloGrad.addColorStop(1, hexToRgba(theme.accentHex, 0));
+        ctx.fillStyle = haloGrad;
+        ctx.beginPath();
+        ctx.arc(0, 0, glowRadius, 0, Math.PI * 2);
+        ctx.fill();
+
+        // ----------------------------------------------------------------------
+        // A. COLUMNAS LATERALES DEL MARCO (ESTILO MADERA CLARA / LATÓN SUAVE)
+        // ----------------------------------------------------------------------
+        const pillarX = maxGlassW * 1.05;
+        const pillarW = Math.max(5, maxGlassW * 0.065);
+        [-pillarX, pillarX].forEach((px) => {
+          const pGrad = ctx.createLinearGradient(px - pillarW / 2, 0, px + pillarW / 2, 0);
+          pGrad.addColorStop(0, '#CBD5E1');
+          pGrad.addColorStop(0.45, '#F8FAFC');
+          pGrad.addColorStop(1, '#94A3B8');
+
+          ctx.fillStyle = pGrad;
+          roundRectPath(ctx, px - pillarW / 2, -bulbH - 2, pillarW, (bulbH + 2) * 2, pillarW / 2);
+          ctx.fill();
+        });
+
+        // ----------------------------------------------------------------------
+        // B. FONDO TRANSLÚCIDO DEL CRISTAL
+        // ----------------------------------------------------------------------
+        traceGlassPath(ctx, bulbH, maxGlassW, neckW);
+        const glassBgGrad = ctx.createLinearGradient(-maxGlassW, 0, maxGlassW, 0);
+        glassBgGrad.addColorStop(0, 'rgba(255, 255, 255, 0.68)');
+        glassBgGrad.addColorStop(0.5, 'rgba(255, 255, 255, 0.35)');
+        glassBgGrad.addColorStop(1, 'rgba(226, 232, 240, 0.58)');
+        ctx.fillStyle = glassBgGrad;
+        ctx.fill();
+
+        // ----------------------------------------------------------------------
+        // C. CONTENIDO DE ARENA (RECORTADO DENTRO DEL CRISTAL)
+        // ----------------------------------------------------------------------
+        ctx.save();
+        traceGlassPath(ctx, bulbH, maxGlassW - 1.5, neckW - 0.8);
+        ctx.clip();
+
+        // 1) ARENA EN EL BULBO SUPERIOR (Se vacía formando un embudo cónico)
+        if (fractionRemaining > 0.001) {
+          // Altura no lineal para compensar el volumen estrecho cerca del cuello
+          const topHeight = bulbH * 0.88 * Math.pow(fractionRemaining, 0.62);
+          const topSurfaceY = -topHeight;
+          const surfaceHalfW = getGlassInnerHalfWidth(topHeight, bulbH, maxGlassW, neckW);
+
+          // Profundidad del embudo central mientras fluye la arena
+          const funnelDepth = (state.isRunning && !state.isFlipping)
+            ? Math.min(topHeight * 0.65, 16 * Math.sin(Math.min(1, fractionRemaining * 3) * Math.PI * 0.5))
+            : Math.min(topHeight * 0.35, 7);
+
+          const topSandGrad = ctx.createLinearGradient(0, topSurfaceY, 0, 0);
+          topSandGrad.addColorStop(0, theme.topLight);
+          topSandGrad.addColorStop(0.55, theme.topMid);
+          topSandGrad.addColorStop(1, theme.topDeep);
+
+          ctx.beginPath();
+          ctx.moveTo(-maxGlassW * 1.2, 2);
+          ctx.lineTo(-maxGlassW * 1.2, topSurfaceY);
+          // Superficie con embudo hacia el centro (0, topSurfaceY + funnelDepth)
+          ctx.quadraticCurveTo(
+            -surfaceHalfW * 0.35, topSurfaceY + funnelDepth * 0.25,
+            0, topSurfaceY + funnelDepth
+          );
+          ctx.quadraticCurveTo(
+            surfaceHalfW * 0.35, topSurfaceY + funnelDepth * 0.25,
+            maxGlassW * 1.2, topSurfaceY
+          );
+          ctx.lineTo(maxGlassW * 1.2, 2);
+          ctx.closePath();
+
+          ctx.fillStyle = topSandGrad;
+          ctx.fill();
+
+          // Brillo en el borde del embudo superior
+          ctx.beginPath();
+          ctx.moveTo(-surfaceHalfW, topSurfaceY);
+          ctx.quadraticCurveTo(-surfaceHalfW * 0.35, topSurfaceY + funnelDepth * 0.25, 0, topSurfaceY + funnelDepth);
+          ctx.quadraticCurveTo(surfaceHalfW * 0.35, topSurfaceY + funnelDepth * 0.25, surfaceHalfW, topSurfaceY);
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+        }
+
+        // 2) ARENA EN EL BULBO INFERIOR (Se acumula en un montículo cónico natural)
+        let moundPeakY = bulbH; // Coordenada Y de la cima del montículo
+
+        if (fractionElapsed > 0.001) {
+          const baseFillHeight = bulbH * 0.86 * Math.pow(fractionElapsed, 0.66);
+          const baseEdgeY = bulbH - baseFillHeight;
+          const conePeakHeight = Math.min(28, baseFillHeight * 0.48 + 4) * Math.sin(Math.min(1, fractionRemaining * 5) * Math.PI * 0.5);
+          moundPeakY = Math.max(neckW * 2.2, baseEdgeY - conePeakHeight);
+
+          const botSandGrad = ctx.createLinearGradient(0, moundPeakY, 0, bulbH);
+          botSandGrad.addColorStop(0, theme.topLight);
+          botSandGrad.addColorStop(0.45, theme.topMid);
+          botSandGrad.addColorStop(1, theme.topDeep);
+
+          ctx.beginPath();
+          ctx.moveTo(-maxGlassW * 1.2, bulbH + 2);
+          ctx.lineTo(-maxGlassW * 1.2, baseEdgeY + 4);
+          // Curva cónica natural del montículo de arena
+          ctx.quadraticCurveTo(
+            -maxGlassW * 0.38, baseEdgeY + 2,
+            0, moundPeakY
+          );
+          ctx.quadraticCurveTo(
+            maxGlassW * 0.38, baseEdgeY + 2,
+            maxGlassW * 1.2, baseEdgeY + 4
+          );
+          ctx.lineTo(maxGlassW * 1.2, bulbH + 2);
+          ctx.closePath();
+
+          ctx.fillStyle = botSandGrad;
+          ctx.fill();
+
+          // Cresta iluminada del montículo inferior
+          ctx.beginPath();
+          ctx.moveTo(-maxGlassW * 0.85, baseEdgeY + 3);
+          ctx.quadraticCurveTo(-maxGlassW * 0.38, baseEdgeY + 2, 0, moundPeakY);
+          ctx.quadraticCurveTo(maxGlassW * 0.38, baseEdgeY + 2, maxGlassW * 0.85, baseEdgeY + 3);
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+        }
+
+        // 3) CHORRO CONTINUO Y PARTÍCULAS DE ARENA CAYENDO
+        const isFlowing = state.isRunning && !state.isFlipping && fractionRemaining > 0;
+        if (!state.isFlipping) {
+          updateParticles(dtSec, 0, 2, moundPeakY, isFlowing);
+        }
+
+        if (isFlowing) {
+          // Hilo central luminoso de arena
+          const streamWidth = Math.max(1.8, neckW * 0.28);
+          const streamGrad = ctx.createLinearGradient(0, 0, 0, moundPeakY);
+          streamGrad.addColorStop(0, theme.topMid);
+          streamGrad.addColorStop(0.5, theme.streamCore);
+          streamGrad.addColorStop(1, theme.streamGlow);
+
+          ctx.beginPath();
+          ctx.moveTo(-streamWidth * 0.65, -2);
+          ctx.lineTo(streamWidth * 0.65, -2);
+          ctx.lineTo(streamWidth * 0.45, moundPeakY);
+          ctx.lineTo(-streamWidth * 0.45, moundPeakY);
+          ctx.closePath();
+          ctx.fillStyle = streamGrad;
+          ctx.fill();
+        }
+
+        // Dibujar granos individuales en caída (visible incluso en pausa si ya estaban cayendo)
+        for (let i = 0; i < fallingGrains.length; i++) {
+          const g = fallingGrains[i];
+          ctx.beginPath();
+          ctx.arc(g.x, g.y, g.size, 0, Math.PI * 2);
+          ctx.fillStyle = g.isSparkle
+            ? theme.sparkle
+            : hexToRgba(theme.streamGlow, g.alpha);
+          ctx.fill();
+        }
+
+        // Dibujar polvo de impacto sobre el montículo
+        for (let i = 0; i < splashParticles.length; i++) {
+          const p = splashParticles[i];
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fillStyle = hexToRgba(theme.topLight, Math.max(0, p.life * 0.85));
+          ctx.fill();
+        }
+
+        ctx.restore(); // Fin del clip interior del cristal
+
+        // ----------------------------------------------------------------------
+        // D. CONTORNO DEL CRISTAL Y REFLEJOS ESPECULARES REALISTAS
+        // ----------------------------------------------------------------------
+        traceGlassPath(ctx, bulbH, maxGlassW, neckW);
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.55)';
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+
+        // Reflejo especular izquierdo (curva larga superior e inferior)
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(-maxGlassW * 0.78, -bulbH * 0.82);
+        ctx.bezierCurveTo(
+          -maxGlassW * 0.78, -bulbH * 0.42,
+          -neckW * 1.9, -bulbH * 0.18,
+          -neckW * 1.5, -bulbH * 0.06
+        );
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
+        ctx.lineWidth = 3.2;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(-neckW * 1.6, bulbH * 0.12);
+        ctx.bezierCurveTo(
+          -neckW * 2.1, bulbH * 0.25,
+          -maxGlassW * 0.78, bulbH * 0.46,
+          -maxGlassW * 0.78, bulbH * 0.82
+        );
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+        ctx.lineWidth = 2.8;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+
+        // Reflejo sutil derecho
+        ctx.beginPath();
+        ctx.moveTo(maxGlassW * 0.82, -bulbH * 0.72);
+        ctx.quadraticCurveTo(maxGlassW * 0.82, -bulbH * 0.45, maxGlassW * 0.55, -bulbH * 0.28);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.38)';
+        ctx.lineWidth = 2;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+        ctx.restore();
+
+        // ----------------------------------------------------------------------
+        // E. TAPAS SUPERIOR E INFERIOR ESTILIZADAS (MADERA CÁLIDA / ACABADO MATE)
+        // ----------------------------------------------------------------------
+        drawCap(ctx, 0, -bulbH - capH / 2, capW, capH, true);
+        drawCap(ctx, 0, bulbH + capH / 2, capW, capH, false);
+
+        ctx.restore(); // Fin de la transformación central
+      }
+
+      function drawCap(ctx, cx, cy, width, height, isTop) {
+        const x = cx - width / 2;
+        const y = cy - height / 2;
+        const radius = height * 0.42;
+
+        // Cuerpo principal de la tapa en tono madera natural elegante
+        const capGrad = ctx.createLinearGradient(x, y, x + width, y);
+        capGrad.addColorStop(0, '#B08968');
+        capGrad.addColorStop(0.28, '#DDB892');
+        capGrad.addColorStop(0.55, '#E6CCB2');
+        capGrad.addColorStop(0.85, '#B08968');
+        capGrad.addColorStop(1, '#7F5539');
+
+        roundRectPath(ctx, x, y, width, height, radius);
+        ctx.fillStyle = capGrad;
+        ctx.fill();
+
+        // Borde sutil y brillo superior
+        ctx.strokeStyle = 'rgba(127, 85, 57, 0.35)';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        // Moldura interior metálica fina en contacto con el cristal
+        const trimW = width * 0.88;
+        const trimH = 3.2;
+        const trimY = isTop ? y + height - trimH : y;
+        ctx.fillStyle = 'rgba(248, 250, 252, 0.75)';
+        roundRectPath(ctx, cx - trimW / 2, trimY, trimW, trimH, 1.5);
+        ctx.fill();
+      }
+
+      function roundRectPath(ctx, x, y, w, h, r) {
+        const radius = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.arcTo(x + w, y, x + w, y + h, radius);
+        ctx.arcTo(x + w, y + h, x, y + h, radius);
+        ctx.arcTo(x, y + h, x, y, radius);
+        ctx.arcTo(x, y, x + w, y, radius);
+        ctx.closePath();
+      }
+
+      function hexToRgba(hex, alpha) {
+        const clean = hex.replace('#', '');
+        const bigint = parseInt(clean, 16);
+        const r = (bigint >> 16) & 255;
+        const g = (bigint >> 8) & 255;
+        const b = bigint & 255;
+        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+      }
+
+      /* --------------------------------------------------------------------------
+         7. FORMATEO DE TIEMPO Y ACTUALIZACIÓN DE INTERFAZ
+         -------------------------------------------------------------------------- */
+      function formatRemainingTime(ms) {
+        // Redondear hacia arriba al segundo más cercano mientras quede tiempo > 0
+        const totalSeconds = ms <= 0 ? 0 : Math.ceil(ms / 1000);
+        const hours = Math.floor(totalSeconds / 3600);
+        const minutes = Math.floor((totalSeconds % 3600) / 60);
+        const seconds = totalSeconds % 60;
+
+        const pad = (n) => String(n).padStart(2, '0');
+        if (hours > 0) {
+          return `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
+        }
+        return `${pad(minutes)}:${pad(seconds)}`;
+      }
+
+      function updateDigitalUI() {
+        dom.digitalDisplay.textContent = formatRemainingTime(state.remainingMs);
+
+        const pct = state.totalDurationMs > 0
+          ? Math.max(0, Math.min(100, (state.remainingMs / state.totalDurationMs) * 100))
+          : 0;
+
+        dom.progressFill.style.width = `${pct.toFixed(1)}%`;
+        dom.percentDisplay.textContent = `${Math.ceil(pct)}% restante`;
+      }
+
+      function syncControlButtonsUI() {
+        if (state.isCompleted) {
+          dom.statusDot.className = 'status-dot finished';
+          dom.statusText.textContent = 'Completado';
+          dom.completionBanner.classList.add('visible');
+
+          // En estado completado, el botón principal permite volver a iniciar rápidamente
+          dom.btnTogglePause.classList.add('is-paused');
+          dom.iconPause.style.display = 'none';
+          dom.iconResume.style.display = 'block';
+          dom.labelTogglePause.textContent = 'Repetir';
+        } else if (state.isPaused) {
+          dom.statusDot.className = 'status-dot paused';
+          dom.statusText.textContent = 'En pausa';
+          dom.completionBanner.classList.remove('visible');
+
+          dom.btnTogglePause.classList.add('is-paused');
+          dom.iconPause.style.display = 'none';
+          dom.iconResume.style.display = 'block';
+          dom.labelTogglePause.textContent = 'Reanudar';
+        } else {
+          dom.statusDot.className = 'status-dot';
+          dom.statusText.textContent = 'En curso';
+          dom.completionBanner.classList.remove('visible');
+
+          dom.btnTogglePause.classList.remove('is-paused');
+          dom.iconPause.style.display = 'block';
+          dom.iconResume.style.display = 'none';
+          dom.labelTogglePause.textContent = 'Pausar';
+        }
+      }
+
+      /* --------------------------------------------------------------------------
+         8. BUCLE PRINCIPAL DE ANIMACIÓN (60 FPS CON PERFORMANCE.NOW())
+         -------------------------------------------------------------------------- */
+      function animationLoop(now) {
+        if (!state.lastFrameTime) {
+          state.lastFrameTime = now;
+        }
+
+        // Limitar dt a 100ms máximo para evitar saltos bruscos si se cambia de pestaña
+        const rawDtMs = now - state.lastFrameTime;
+        const dtMs = Math.min(rawDtMs, 100);
+        const dtSec = dtMs / 1000;
+        state.lastFrameTime = now;
+
+        if (state.screen === 'active') {
+          // 1. Actualizar animación de volteo 180°
+          if (state.isFlipping) {
+            state.flipElapsedMs += dtMs;
+            state.flipProgress = Math.min(1, state.flipElapsedMs / state.flipDurationMs);
+            if (state.flipProgress >= 1) {
+              state.isFlipping = false;
+            }
+          }
+
+          // 2. Descontar tiempo exacto si está en marcha
+          if (state.isRunning && !state.isPaused && !state.isCompleted) {
+            // Esperar la primera mitad del volteo para empezar a descontar arena
+            if (!state.isFlipping || state.flipProgress > 0.45) {
+              state.remainingMs -= rawDtMs;
+            }
+
+            if (state.remainingMs <= 0) {
+              state.remainingMs = 0;
+              state.isRunning = false;
+              state.isCompleted = true;
+              syncControlButtonsUI();
+              playCompletionChime();
+            }
+            updateDigitalUI();
+          }
+
+          // 3. Renderizar reloj de arena en Canvas
+          renderHourglass(dtSec);
+        }
+
+        requestAnimationFrame(animationLoop);
+      }
+
+      /* --------------------------------------------------------------------------
+         9. GESTIÓN DE FLUJO DE PANTALLAS Y ACCIONES DEL USUARIO
+         -------------------------------------------------------------------------- */
+      function triggerFlipAnimation() {
+        state.isFlipping = true;
+        state.flipProgress = 0;
+        state.flipElapsedMs = 0;
+        playFlipSound();
+      }
+
+      function startHourglass(durationMs) {
+        ensureAudioContext();
+        state.totalDurationMs = durationMs;
+        state.remainingMs = durationMs;
+        state.isRunning = true;
+        state.isPaused = false;
+        state.isCompleted = false;
+        state.lastFrameTime = performance.now();
+
+        resetParticles();
+
+        // Cambiar a pantalla activa
+        dom.setupScreen.classList.add('hidden');
+        dom.activeScreen.classList.remove('hidden');
+        state.screen = 'active';
+
+        // Dimensionar canvas después de mostrar el contenedor
+        requestAnimationFrame(() => {
+          resizeCanvas();
+          triggerFlipAnimation();
+          updateDigitalUI();
+          syncControlButtonsUI();
+        });
+      }
+
+      function togglePauseResume() {
+        ensureAudioContext();
+        if (state.isCompleted) {
+          // Si ya terminó y pulsa "Repetir", reinicia con volteo
+          resetHourglass();
+          return;
+        }
+
+        if (state.isPaused) {
+          state.isPaused = false;
+          state.isRunning = true;
+          state.lastFrameTime = performance.now();
+        } else {
+          state.isPaused = true;
+          state.isRunning = false;
+        }
+        syncControlButtonsUI();
+      }
+
+      function resetHourglass() {
+        ensureAudioContext();
+        state.remainingMs = state.totalDurationMs;
+        state.isRunning = true;
+        state.isPaused = false;
+        state.isCompleted = false;
+        state.lastFrameTime = performance.now();
+
+        resetParticles();
+        triggerFlipAnimation();
+        updateDigitalUI();
+        syncControlButtonsUI();
+      }
+
+      function returnToHome() {
+        state.isRunning = false;
+        state.isPaused = false;
+        state.isCompleted = false;
+        state.isFlipping = false;
+        resetParticles();
+
+        dom.activeScreen.classList.add('hidden');
+        dom.setupScreen.classList.remove('hidden');
+        state.screen = 'setup';
+      }
+
+      /* --------------------------------------------------------------------------
+         10. CONTROLES DE LA PANTALLA DE CONFIGURACIÓN
+         -------------------------------------------------------------------------- */
+      function clampInput(input, min, max) {
+        let val = parseInt(input.value, 10);
+        if (isNaN(val) || val < min) val = min;
+        if (val > max) val = max;
+        input.value = String(val).padStart(2, '0');
+        return val;
+      }
+
+      function getConfiguredDurationMs() {
+        const h = clampInput(dom.inputHours, 0, 23);
+        const m = clampInput(dom.inputMinutes, 0, 59);
+        const s = clampInput(dom.inputSeconds, 0, 59);
+        return ((h * 3600) + (m * 60) + s) * 1000;
+      }
+
+      function setInputsFromSeconds(totalSec) {
+        const h = Math.floor(totalSec / 3600);
+        const m = Math.floor((totalSec % 3600) / 60);
+        const s = totalSec % 60;
+        dom.inputHours.value = String(h).padStart(2, '0');
+        dom.inputMinutes.value = String(m).padStart(2, '0');
+        dom.inputSeconds.value = String(s).padStart(2, '0');
+        dom.validationMsg.textContent = '';
+      }
+
+      function highlightMatchingPreset() {
+        const currentSec = Math.round(getConfiguredDurationMs() / 1000);
+        dom.presetChips.forEach((chip) => {
+          const presetSec = parseInt(chip.dataset.seconds, 10);
+          chip.classList.toggle('active', presetSec === currentSec);
+        });
+      }
+
+      // Botones + / - de Horas, Minutos y Segundos
+      dom.stepBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const unit = btn.dataset.unit;
+          const delta = parseInt(btn.dataset.delta, 10);
+
+          const map = {
+            hours: { el: dom.inputHours, max: 23 },
+            minutes: { el: dom.inputMinutes, max: 59 },
+            seconds: { el: dom.inputSeconds, max: 59 }
+          };
+
+          const target = map[unit];
+          let current = parseInt(target.el.value, 10) || 0;
+          current += delta;
+
+          if (current > target.max) current = 0;
+          if (current < 0) current = target.max;
+
+          target.el.value = String(current).padStart(2, '0');
+          dom.validationMsg.textContent = '';
+          highlightMatchingPreset();
+        });
+      });
+
+      // Validación al escribir manualmente en los inputs
+      [dom.inputHours, dom.inputMinutes, dom.inputSeconds].forEach((inp) => {
+        inp.addEventListener('change', () => {
+          getConfiguredDurationMs();
+          dom.validationMsg.textContent = '';
+          highlightMatchingPreset();
+        });
+        inp.addEventListener('focus', () => inp.select());
+      });
+
+      // Presets rápidos (1 min, 3 min, 5 min, 10 min, 25 min)
+      dom.presetChips.forEach((chip) => {
+        chip.addEventListener('click', () => {
+          const secs = parseInt(chip.dataset.seconds, 10);
+          setInputsFromSeconds(secs);
+          highlightMatchingPreset();
+        });
+      });
+
+      // Selector de color de arena
+      dom.themeOptions.forEach((opt) => {
+        opt.addEventListener('click', () => {
+          dom.themeOptions.forEach((o) => o.classList.remove('selected'));
+          opt.classList.add('selected');
+          state.themeKey = opt.dataset.theme;
+        });
+      });
+
+      // Botón principal "Iniciar reloj"
+      dom.btnStart.addEventListener('click', () => {
+        const durationMs = getConfiguredDurationMs();
+        if (durationMs <= 0) {
+          dom.validationMsg.textContent = 'Por favor, selecciona un tiempo mayor a 0 segundos.';
+          return;
+        }
+        dom.validationMsg.textContent = '';
+        startHourglass(durationMs);
+      });
+
+      /* --------------------------------------------------------------------------
+         11. EVENTOS DE LA PANTALLA ACTIVA
+         -------------------------------------------------------------------------- */
+      dom.btnTogglePause.addEventListener('click', togglePauseResume);
+      dom.btnReset.addEventListener('click', resetHourglass);
+      dom.btnHome.addEventListener('click', returnToHome);
+
+      dom.btnSoundToggle.addEventListener('click', () => {
+        state.soundEnabled = !state.soundEnabled;
+        dom.iconSoundOn.style.display = state.soundEnabled ? 'block' : 'none';
+        dom.iconSoundOff.style.display = state.soundEnabled ? 'none' : 'block';
+        if (state.soundEnabled) {
+          ensureAudioContext();
+        }
+      });
+
+      // Atajo de teclado útil: Espacio para Pausar/Reanudar en pantalla activa
+      window.addEventListener('keydown', (e) => {
+        if (state.screen === 'active' && e.code === 'Space' && document.activeElement.tagName !== 'BUTTON') {
+          e.preventDefault();
+          togglePauseResume();
+        }
+      });
+
+      // Arrancar bucle de renderizado
+      requestAnimationFrame(animationLoop);
+    })();
+  </script>
+</body>
+</html>

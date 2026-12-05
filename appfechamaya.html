@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Convertidor de Calendario Maya - Copán</title>
+    <style>
+        :root {
+            --bg-color: #fcfaf2;       /* Crema cálido */
+            --primary-color: #2d5a27;  /* Verde selva / jade */
+            --accent-color: #1ba1a1;   /* Turquesa maya */
+            --text-color: #2b2b2b;
+            --card-bg: #ffffff;
+            --border-radius: 8px;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            background-color: var(--card-bg);
+            padding: 30px;
+            border-radius: var(--border-radius);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+            width: 100%;
+            max-width: 500px;
+            box-sizing: border-box;
+        }
+
+        h1 {
+            color: var(--primary-color);
+            font-size: 1.5rem;
+            text-align: center;
+            margin-top: 0;
+            margin-bottom: 25px;
+            border-bottom: 2px solid var(--bg-color);
+            padding-bottom: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        select, input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: var(--border-radius);
+            font-size: 1rem;
+            box-sizing: border-box;
+            transition: border-color 0.3s;
+        }
+
+        select:focus, input:focus {
+            outline: none;
+            border-color: var(--accent-color);
+        }
+
+        .inputs-maya {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .btn-container {
+            display: flex;
+            gap: 10px;
+            margin-top: 25px;
+        }
+
+        button {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: var(--border-radius);
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        .btn-convert {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .btn-convert:hover {
+            background-color: #22451e;
+        }
+
+        .btn-reset {
+            background-color: #e0e0e0;
+            color: var(--text-color);
+        }
+
+        .btn-reset:hover {
+            background-color: #d5d5d5;
+        }
+
+        .result-box {
+            margin-top: 25px;
+            padding: 15px;
+            background-color: #f0f7f4;
+            border-left: 4px solid var(--accent-color);
+            border-radius: 0 var(--border-radius) var(--border-radius) 0;
+            display: none;
+        }
+
+        .result-title {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--accent-color);
+            margin: 0 0 5px 0;
+        }
+
+        .result-text {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: var(--primary-color);
+            margin: 0;
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Conversor de Calendario Maya (Copán)</h1>
+    
+    <div class="form-group">
+        <label for="conversionType">Dirección de conversión</label>
+        <select id="conversionType" onchange="toggleInputs()">
+            <option value="gregToMaya">Gregoriano a Maya (Cuenta Larga)</option>
+            <option value="mayaToGreg">Maya (Cuenta Larga) a Gregoriano</option>
+        </select>
+    </div>
+
+    <div id="gregorianInputSection" class="form-group">
+        <label for="gregorianDate">Fecha Gregoriana</label>
+        <input type="date" id="gregorianDate" value="2026-06-06">
+    </div>
+
+    <div id="mayaInputSection" class="form-group hidden">
+        <label>Cuenta Larga (Baktun . Katun . Tun . Uinal . Kin)</label>
+        <div class="inputs-maya">
+            <input type="number" id="baktun" placeholder="Baktun" value="13" min="0" max="19">
+            <input type="number" id="katun" placeholder="Katun" value="2" min="0" max="19">
+            <input type="number" id="tun" placeholder="Tun" value="13" min="0" max="19">
+        </div>
+        <div class="inputs-maya" style="margin-top: 10px;">
+            <input type="number" id="uinal" placeholder="Uinal" value="10" min="0" max="17">
+            <input type="number" id="kin" placeholder="Kin" value="1" min="0" max="19">
+        </div>
+    </div>
+
+    <div class="btn-container">
+        <button class="btn-convert" onclick="convertir()">Convertir</button>
+        <button class="btn-reset" onclick="nuevaConsulta()">Nueva Consulta</button>
+    </div>
+
+    <div id="resultBox" class="result-box">
+        <p class="result-title" id="resultTitle">Resultado</p>
+        <p class="result-text" id="resultValue"></p>
+    </div>
+</div>
+
+<script>
+    // --- CONSTANTES ARQUEOLÓGICAS (Correlación GMT 584283) ---
+    // La correlación Goodman-Martínez-Hernández (GMT) es la más aceptada en Copán.
+    // Fecha base de la Cuenta Larga (0.0.0.0.0) = 11 de agosto de 3114 a.C.
+    // En días Julianos: 584283
+    const GMT_CORRELATION = 584283;
+    const MS_PER_DAY = 86400000;
+
+    // Alternar la visibilidad de los campos según la selección
+    function toggleInputs() {
+        const type = document.getElementById('conversionType').value;
+        const gregSection = document.getElementById('gregorianInputSection');
+        const mayaSection = document.getElementById('mayaInputSection');
+        
+        if (type === 'gregToMaya') {
+            gregSection.classList.remove('hidden');
+            mayaSection.classList.add('hidden');
+        } else {
+            gregSection.classList.add('hidden');
+            mayaSection.classList.remove('hidden');
+        }
+        ocultarResultado();
+    }
+
+    // Convertir de Fecha Gregoriana a Días Julianos
+    function gregorianToJulian(dateString) {
+        const date = new Date(dateString);
+        // Ajustar zona horaria local
+        const utcDate = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+        // Fecha base juliana: 1 de enero de 4713 a.C. es -4712-01-01 en JS de manera abstracta,
+        // pero usaremos el estándar de días transcurridos desde la época Unix (1970).
+        const unixTimelineMs = utcDate; 
+        const julianDays = (unixTimelineMs / MS_PER_DAY) + 2440587.5;
+        return Math.floor(julianDays);
+    }
+
+    // Convertir de Días Julianos a Fecha Gregoriana
+    function julianToGregorian(jd) {
+        const z = Math.floor(jd + 0.5);
+        const f = (jd + 0.5) - z;
+        let a = z;
+        if (z >= 2299161) {
+            const alpha = Math.floor((z - 1867216.25) / 36524.25);
+            a = z + 1 + alpha - Math.floor(alpha / 4);
+        }
+        const b = a + 1524;
+        const c = Math.floor((b - 122.1) / 365.25);
+        const d = Math.floor(365.25 * c);
+        const e = Math.floor((b - d) / 30.6001);
+        
+        const day = b - d - Math.floor(30.6001 * e) + f;
+        const month = (e < 14) ? e - 1 : e - 13;
+        const year = (month > 2) ? c - 4716 : c - 4715;
+
+        // Formatear a YYYY-MM-DD
+        const mm = String(month).padStart(2, '0');
+        const dd = String(Math.floor(day)).padStart(2, '0');
+        return `${year}-${mm}-${dd}`;
+    }
+
+    // Lógica Principal de Conversión
+    function convertir() {
+        const type = document.getElementById('conversionType').value;
+        const resultBox = document.getElementById('resultBox');
+        const resultTitle = document.getElementById('resultTitle');
+        const resultValue = document.getElementById('resultValue');
+
+        if (type === 'gregToMaya') {
+            const gregDateStr = document.getElementById('gregorianDate').value;
+            if (!gregDateStr) return alert("Por favor, selecciona una fecha válida.");
+
+            const jd = gregorianToJulian(gregDateStr);
+            let diasDesdeOrigen = jd - GMT_CORRELATION;
+
+            if (diasDesdeOrigen < 0) {
+                return alert("La aplicación está optimizada para fechas posteriores al inicio de la era actual Maya.");
+            }
+
+            // Cálculo de Cuenta Larga
+            const baktun = Math.floor(diasDesdeOrigen / 144000);
+            diasDesdeOrigen %= 144000;
+
+            const katun = Math.floor(diasDesdeOrigen / 7200);
+            diasDesdeOrigen %= 7200;
+
+            const tun = Math.floor(diasDesdeOrigen / 360);
+            diasDesdeOrigen %= 360;
+
+            const uinal = Math.floor(diasDesdeOrigen / 20);
+            const kin = diasDesdeOrigen % 20;
+
+            resultTitle.innerText = "Fecha Maya (Cuenta Larga)";
+            resultValue.innerText = `${baktun}.${katun}.${tun}.${uinal}.${kin}`;
+
+        } else {
+            // Maya a Gregoriano
+            const bak = parseInt(document.getElementById('baktun').value) || 0;
+            const kat = parseInt(document.getElementById('katun').value) || 0;
+            const tun = parseInt(document.getElementById('tun').value) || 0;
+            const uin = parseInt(document.getElementById('uinal').value) || 0;
+            const kin = parseInt(document.getElementById('kin').value) || 0;
+
+            // Calcular total de días de la Cuenta Larga
+            const totalDias = (bak * 144000) + (kat * 7200) + (tun * 360) + (uin * 20) + kin;
+            const jd = totalDias + GMT_CORRELATION;
+            
+            const fechaGregorian = julianToGregorian(jd);
+
+            resultTitle.innerText = "Fecha Gregoriana";
+            resultValue.innerText = fechaGregorian;
+        }
+
+        resultBox.style.display = 'block';
+    }
+
+    function nuevaConsulta() {
+        // Limpiar o resetear inputs por defecto
+        document.getElementById('gregorianDate').value = "2026-06-06";
+        document.getElementById('baktun').value = "13";
+        document.getElementById('katun').value = "2";
+        document.getElementById('tun').value = "13";
+        document.getElementById('uinal').value = "10";
+        document.getElementById('kin').value = "1";
+        ocultarResultado();
+    }
+
+    function ocultarResultado() {
+        document.getElementById('resultBox').style.display = 'none';
+    }
+</script>
+
+</body>
+</html>

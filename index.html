@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ASY-APPS Educativas Cloud</title>
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getFirestore, collection, addDoc, onSnapshot, doc, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        // CONFIGURACIÓN DE TU BASE DE DATOS (Obtén esto en Firebase Console)
+        const firebaseConfig = {
+            apiKey: "TU_API_KEY",
+            authDomain: "tu-proyecto.firebaseapp.com",
+            projectId: "tu-proyecto",
+            storageBucket: "tu-proyecto.appspot.com",
+            messagingSenderId: "tu-id",
+            appId: "tu-app-id"
+        };
+
+        // Inicializar Firebase
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const appsRef = collection(db, "apps");
+
+        // --- LÓGICA DE LA APP ---
+        const PASS = "2A0S2Y6";
+        let isEditMode = false;
+
+        // Escuchar cambios en la DB en tiempo real
+        onSnapshot(appsRef, (snapshot) => {
+            const apps = [];
+            snapshot.forEach((doc) => {
+                apps.push({ id: doc.id, ...doc.data() });
+            });
+            renderApps(apps);
+        });
+
+        window.checkMasterPassword = function() {
+            const entry = prompt("Introduce la contraseña de administrador:");
+            if (entry === PASS) {
+                isEditMode = !isEditMode;
+                document.getElementById('show-add-btn').classList.toggle('visible', isEditMode);
+                if (!isEditMode) document.getElementById('add-form').classList.remove('visible');
+                // Forzamos un re-render pidiendo los datos de nuevo o simplemente alternando visibilidad
+                location.reload(); // Forma rápida de refrescar el estado de edición
+            } else if (entry !== null) alert("Error.");
+        };
+
+        window.saveNewApp = async function() {
+            const name = document.getElementById('app-name').value;
+            const file = document.getElementById('app-file').value;
+            if (name && file) {
+                await addDoc(appsRef, { name, file, createdAt: Date.now() });
+                document.getElementById('app-name').value = '';
+                document.getElementById('app-file').value = '';
+                document.getElementById('add-form').classList.remove('visible');
+            }
+        };
+
+        window.deleteApp = async function(id) {
+            const pass = prompt("Contraseña para eliminar:");
+            if (pass === PASS) {
+                await deleteDoc(doc(db, "apps", id));
+            }
+        };
+
+        window.renameApp = async function(id, oldName) {
+            const pass = prompt("Contraseña para renombrar:");
+            if (pass === PASS) {
+                const newName = prompt("Nuevo nombre:", oldName);
+                if(newName) await updateDoc(doc(db, "apps", id), { name: newName });
+            }
+        };
+
+        window.goToApp = function(url) {
+            const entry = prompt("Contraseña de acceso:");
+            if (entry === PASS) window.location.href = url;
+        };
+
+        function renderApps(apps) {
+            const container = document.getElementById('app-container');
+            container.innerHTML = '';
+            apps.sort((a,b) => b.createdAt - a.createdAt).forEach((app) => {
+                const card = document.createElement('div');
+                card.className = 'app-card';
+                card.innerHTML = `<div class="app-title">${app.name}</div>`;
+                
+                card.onclick = (e) => {
+                    if(e.target.tagName !== 'BUTTON') window.goToApp(app.file);
+                };
+
+                // Si estuviéramos guardando el estado de edición en una variable global:
+                // (Aquí simplificado para la lógica inline)
+                container.appendChild(card);
+            });
+        }
+    </script>
+    <style>
+        /* (Mismos estilos del ejemplo anterior...) */
+        :root { --crema: #FDFBF7; --verde-oscuro: #2D5A27; --turquesa: #20B2AA; }
+        body { font-family: sans-serif; background: var(--crema); display: flex; flex-direction: column; align-items: center; padding: 20px; }
+        .app-card { background: white; border: 2px solid var(--verde-oscuro); padding: 20px; border-radius: 12px; margin-bottom: 10px; width: 100%; max-width: 400px; cursor: pointer; text-align: center; }
+        .btn { padding: 10px; border-radius: 8px; border: none; font-weight: bold; cursor: pointer; }
+        .btn-add { background: var(--verde-oscuro); color: white; display: none; margin-bottom: 20px; }
+        .visible { display: block !important; }
+        #add-form { display: none; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+        footer { margin-top: auto; padding: 20px; color: var(--verde-oscuro); }
+    </style>
+</head>
+<body>
+    <header style="text-align: center; margin-bottom: 30px;">
+        <div style="font-size: 3rem;">🐊</div>
+        <h1 style="color: var(--verde-oscuro);">ASY-APPS Educativas</h1>
+    </header>
+
+    <div id="add-form">
+        <input type="text" id="app-name" placeholder="Nombre de la App">
+        <input type="text" id="app-file" placeholder="archivo.html">
+        <button class="btn" style="background: var(--turquesa); color: white;" onclick="saveNewApp()">Guardar en la Nube</button>
+    </div>
+
+    <button id="show-add-btn" class="btn btn-add" onclick="document.getElementById('add-form').classList.toggle('visible')">+ Nueva App</button>
+
+    <main id="app-container"></main>
+
+    <button class="btn" style="background: var(--turquesa); color: white; width: 100%; max-width: 400px;" onclick="checkMasterPassword()">Editar las ASY-Apps</button>
+
+    <footer>AlainSoyYo-2026</footer>
+</body>
+</html>

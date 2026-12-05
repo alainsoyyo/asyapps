@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Asignador de Responsabilidades</title>
+    <style>
+        body { font-family: sans-serif; padding: 20px; max-width: 600px; margin: auto; }
+        textarea { width: 100%; height: 80px; margin-bottom: 10px; }
+        button { padding: 10px 20px; background: #007bff; color: white; border: none; cursor: pointer; }
+        #resultado { margin-top: 20px; padding: 10px; background: #f4f4f4; }
+    </style>
+</head>
+<body>
+
+    <h2>Asignador Aleatorio</h2>
+    <label>Nombres (separados por coma):</label>
+    <textarea id="nombres" placeholder="Ana, Luis, Pedro"></textarea>
+
+    <label>Temas/Responsabilidades (separados por coma):</label>
+    <textarea id="temas" placeholder="Reporte, Diseño, Ventas"></textarea>
+
+    <button onclick="asignar()">Asignar Aleatoriamente</button>
+
+    <div id="resultado"></div>
+
+    <script>
+        function asignar() {
+            let nombres = document.getElementById('nombres').value.split(',').map(s => s.trim());
+            let temas = document.getElementById('temas').value.split(',').map(s => s.trim());
+            let divRes = document.getElementById('resultado');
+            
+            if (nombres.length !== temas.length) {
+                divRes.innerHTML = "Error: El número de nombres debe coincidir con el número de temas.";
+                return;
+            }
+
+            // Mezclar temas aleatoriamente
+            temas.sort(() => Math.random() - 0.5);
+
+            let html = "<h3>Resultados:</h3><ul>";
+            for (let i = 0; i < nombres.length; i++) {
+                html += `<li><b>${nombres[i]}</b>: ${temas[i]}</li>`;
+            }
+            html += "</ul>";
+            divRes.innerHTML = html;
+        }
+    </script>
+</body>
+</html>

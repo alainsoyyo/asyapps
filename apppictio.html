@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pictionary 2026 - Retro Edition</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    
+    <style>
+        :root {
+            --bg-color: #050505;
+            --primary-neon: #00ff41; /* Verde Matrix */
+            --secondary-neon: #ff00ff; /* Magenta */
+            --warning-neon: #ffaa00; /* Naranja */
+            --text-color: #ffffff;
+            --border-pixel: 4px solid #fff;
+            --gray-off: #333;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: 'Press Start 2P', cursive;
+            text-transform: uppercase;
+            font-size: 10px;
+            overflow-x: hidden;
+        }
+
+        /* --- ESTRUCTURA DE PANTALLAS --- */
+        .screen {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+            text-align: center;
+        }
+        .screen.active { display: flex; }
+
+        /* --- COMPONENTES COMUNES --- */
+        .pixel-btn {
+            padding: 10px;
+            border: 4px solid #fff;
+            background: #000;
+            color: #fff;
+            font-family: inherit;
+            cursor: pointer;
+            margin: 5px;
+            box-shadow: 4px 4px 0px #555;
+            font-size: 0.6rem;
+        }
+        .pixel-btn:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0px #555; }
+        .pixel-btn.off { background: var(--gray-off); color: #666; border-color: #444; }
+        .pixel-btn.red { border-color: #ff0000; color: #ff0000; }
+        .pixel-btn.green { border-color: var(--primary-neon); color: var(--primary-neon); }
+        .pixel-btn.yellow { border-color: var(--warning-neon); color: var(--warning-neon); }
+        .pixel-btn.small { padding: 5px; font-size: 0.5rem; }
+
+        .monitor-frame {
+            background: #1a1a1a;
+            padding: 10px;
+            border: 4px solid #444;
+            border-radius: 5px;
+            width: 100%;
+            max-width: 400px;
+            margin: 15px 0;
+        }
+        .monitor-screen {
+            background: #000;
+            border: 2px solid var(--primary-neon);
+            padding: 15px;
+            box-shadow: inset 0 0 15px rgba(0, 255, 65, 0.2);
+            min-height: 120px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        /* --- INTERFAZ 1: BIENVENIDA --- */
+        #screen-welcome { justify-content: center; background: radial-gradient(circle, #111 0%, #000 100%); }
+        .loader-container { width: 80%; height: 20px; border: var(--border-pixel); margin: 30px 0; }
+        #progress-bar { width: 0%; height: 100%; background: var(--primary-neon); }
+
+        /* --- INTERFAZ 2: CATEGORÍAS --- */
+        .vertical-timeline { display: flex; flex-direction: column; gap: 8px; }
+        .management-section { width: 100%; max-width: 400px; border-top: 2px dashed #444; margin-top: 20px; padding-top: 20px; }
+        .pixel-input, .pixel-textarea {
+            background: #000; border: 2px solid #fff; color: var(--primary-neon);
+            font-family: inherit; padding: 10px; width: 100%; margin-bottom: 10px;
+        }
+        .pixel-textarea { height: 60px; font-size: 0.5rem; }
+        .participants-grid { max-height: 150px; overflow-y: auto; margin: 10px 0; text-align: left; }
+        .participant-item { display: flex; justify-content: space-between; background: #111; padding: 5px; margin-bottom: 3px; border-left: 3px solid var(--secondary-neon); }
+
+        /* --- INTERFAZ 3: TÉRMINOS --- */
+        .top-nav { width: 100%; display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .grid-matrix { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin: 10px 0; width: 100%; }
+        .matrix-cell { height: 45px; display: flex; align-items: center; justify-content: center; font-size: 0.5rem; }
+        .matrix-cell.used { background: var(--secondary-neon); color: #000; border-color: #ff00ff; }
+        
+        .timer-text { font-size: 1.2rem; color: var(--warning-neon); margin: 10px 0; }
+        .timer-warn { color: #ff0000; animation: blink 0.5s infinite; }
+        @keyframes blink { 50% { opacity: 0; } }
+
+        .paper-effect {
+            background: #ddd; color: #000; padding: 10px; width: 100%; min-height: 80px; 
+            max-height: 120px; overflow-y: auto; text-align: left; font-size: 0.5rem; line-height: 1.4;
+        }
+
+        footer { font-size: 0.5rem; margin-top: auto; padding: 10px; color: #666; }
+    </style>
+</head>
+<body>
+
+    <section id="screen-welcome" class="screen active">
+        <h1 style="color: var(--primary-neon); font-size: 1.5rem;">PICTIONARY</h1>
+        <p>Comunicación No Verbal</p>
+        <div class="loader-container"><div id="progress-bar"></div></div>
+        <p style="font-size: 0.6rem;">Autor: AlainSoyYo | 2026</p>
+    </section>
+
+    <section id="screen-categories" class="screen">
+        <header>
+            <h2 style="font-size: 0.8rem;">PICTIONARY</h2>
+            <p style="font-size: 0.5rem; color: var(--primary-neon);">Categorías</p>
+        </header>
+
+        <div class="monitor-frame">
+            <div class="monitor-screen">
+                <div class="vertical-timeline" id="category-list"></div>
+            </div>
+        </div>
+        <button id="btn-restore" class="pixel-btn small">RESTAURAR BOTONES</button>
+
+        <div class="management-section">
+            <h3 style="font-size: 0.6rem; margin-bottom: 10px;">AGREGAR PARTICIPANTES</h3>
+            <div style="display:flex; gap:5px; margin-bottom:10px;">
+                <div style="flex:1">
+                    <label style="font-size:0.4rem">RONDAS:</label>
+                    <input type="number" id="input-rounds" value="1" min="1" class="pixel-input" style="padding:5px;">
+                </div>
+                <div style="flex:1">
+                    <label style="font-size:0.4rem">TIEMPO (SEG):</label>
+                    <input type="number" id="input-timer-config" value="60" min="5" class="pixel-input" style="padding:5px;">
+                </div>
+            </div>
+            <textarea id="bulk-names" class="pixel-textarea" placeholder="Nombres separados por coma o línea..."></textarea>
+            <button id="btn-bulk-add" class="pixel-btn small green" style="width:100%">CARGAR ESTUDIANTES</button>
+            <div id="participants-list" class="participants-grid"></div>
+        </div>
+
+        <footer>AlainSoyYo - 2026</footer>
+    </section>
+
+    <section id="screen-terms" class="screen">
+        <nav class="top-nav">
+            <button id="btn-back" class="pixel-btn small"><- VOLVER</button>
+            <span style="font-size:0.5rem">TÉRMINOS</span>
+        </nav>
+
+        <div class="monitor-frame">
+            <div class="monitor-screen">
+                <div id="display-turn" style="color: var(--secondary-neon); font-size: 0.5rem; margin-bottom:5px;">-</div>
+                <div id="timer-display" class="timer-text">00:00</div>
+                <div id="display-word" style="font-size: 0.9rem;">ESPERANDO...</div>
+            </div>
+        </div>
+
+        <div style="margin-bottom: 10px;">
+            <button id="btn-start-timer" class="pixel-btn small green">START</button>
+            <button id="btn-stop-timer" class="pixel-btn small red">STOP</button>
+            <button id="btn-next" class="pixel-btn small yellow" style="display:none;">PRÓXIMO -></button>
+        </div>
+
+        <div class="grid-matrix" id="matrix-board"></div>
+
+        <div style="display: flex; width: 100%; gap: 5px;">
+            <button id="btn-shuffle" class="pixel-btn small" style="flex:1">MEZCLAR</button>
+            <button id="btn-reset" class="pixel-btn small red" style="flex:1">RESET</button>
+        </div>
+
+        <div style="width:100%; margin-top:15px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span style="font-size:0.5rem">HISTORIAL</span>
+                <button id="btn-pdf" class="pixel-btn small" style="font-size:0.4rem">PDF</button>
+            </div>
+            <div id="history-log" class="paper-effect"></div>
+        </div>
+
+        <footer>PICTIONARY: COMUNICACIÓN NO VERBAL | 2026</footer>
+    </section>
+
+    <script>
+        // --- BASE DE DATOS ---
+        const DATABASE = {
+            1: ["Silla", "Mesa", "Cama", "Puerta", "Ventana", "Lámpara", "Espejo", "Reloj de pared", "Escoba", "Cubo de basura", "Cepillo de dientes", "Jabón", "Toalla", "Inodoro", "Ducha / Regadera", "Grifo / Llave de agua", "Sartén", "Cuchara", "Taza", "Tenedor", "Cuchillo", "Olla", "Refrigeradora", "Horno", "Licuadora", "Tostadora", "Cafetera", "Microondas", "Lavadora", "Secadora", "Plancha", "Aspiradora", "Ventilador", "Secador de pelo", "Control remoto", "Teléfono inalámbrico", "Llavero", "Paraguas", "Maceta", "Martillo"],
+            2: ["Bicicleta", "Patineta", "Auto deportivo", "Motocicleta", "Autobús", "Camión", "Taxi", "Ambulancia", "Patrulla", "Camión de bomberos", "Tren", "Camioneta", "Avión", "Helicóptero", "Globo aerostático", "Cohete", "Transbordador", "Barco", "Velero", "Yate", "Lancha", "Submarino", "Canoa", "Bote inflable", "Moto de agua", "Portaaviones", "Tractor", "Grúa", "Montacargas", "Carretilla", "Carro de golf", "Triciclo", "Scooter", "Pickup", "Tándem", "Trineo", "Carruaje", "Funicular", "Rapidito", "Moto taxi"],
+            3: ["Árbol", "Flor", "Montaña", "Sol", "Luna", "Nube", "Cangrejo", "Nieve", "Camello", "Rayo", "Arcoíris", "Hoja", "Piedra", "Río", "Avestruz", "Oso hormiguero", "Ola", "Volcán", "Desierto", "Bosque", "Cascada", "Iceberg", "Cactus", "Abeja", "Oso", "Nido", "Setas", "Raíces", "León", "Rama", "Semilla", "Elefante", "Fuego", "Cocodrilo", "Pulpo", "Hipopótamo", "Jirafa", "Jaguar", "Pavo Real", "Rinoceronte"],
+            4: ["Fútbol", "Baloncesto", "Béisbol", "Tenis", "Natación", "Ciclismo", "Atletismo", "Boxeo", "Golf", "Voleibol", "Rugby", "Hockey", "Esquí", "Surf", "Skateboarding", "Gimnasia", "Halterofilia", "Lucha", "Esgrima", "Tiro con arco", "Boliche", "Billar", "Badminton", "Ping Pong", "Senderismo", "Escalada", "Paracaidismo", "Buceo", "Canotaje", "Patinaje", "Yoga", "Lanzamiento bala", "Carrera obstáculos", "Lanzamiento jabalina", "Salto garrocha", "Polo", "Judo", "Equitación", "Gimnasia rítmica", "Curling"],
+            5: ["Bombero", "Policía", "Doctor", "Violinista", "Chef", "Mesero", "Agricultor", "Constructor", "Carpintero", "Electricista", "Plomero", "Mecánico", "Pintor", "Barbero", "Cartero", "Repartidor", "Conductor", "Piloto", "Astronauta", "Marinero", "Soldado", "Juez", "Abogado", "Profesor", "Científico", "Arquitecto", "Ingeniero", "Diseñador", "Fotógrafo", "Periodista", "Pianista", "Actor", "Bailarín", "Escritor", "Bibliotecario", "Granjero", "Minero", "Socorrista", "Programador", "Emprendedor"],
+            6: ["Casa", "Parque diversiones", "Rascacielos", "Puente", "Torre", "Cúpula", "Arco", "Columna", "Ventana", "Puerta", "Escalera", "Ascensor", "Techo", "Chimenea", "Balcón", "Pared", "Cabaña", "Estacionamiento", "Túnel", "Ferretería", "Estación buses", "Parque", "Fuente", "Monumento", "Iglesia", "Castillo", "Universidad", "Museo", "Biblioteca", "Hospital", "Escuela", "Estadio", "Teatro", "Aeropuerto", "Estación tren", "Fábrica", "Mercado", "Centro comercial", "Cancha", "Supermercado"],
+            7: ["Correr", "Saltar", "Dormir", "Comer", "Beber", "Leer", "Escribir", "Escuchar", "Ver", "Hablar", "Gritar", "Reír", "Llorar", "Pensar", "Soñar", "Esperar", "Buscar", "Encontrar", "Dar", "Recibir", "Empujar", "Jalar", "Levantar", "Caer", "Flotar", "Nadar", "Volar", "Conducir", "Detener", "Construir", "Destruir", "Limpiar", "Ordenar", "Conectar", "Desconectar", "Ahorrar", "Gastar", "Crecer", "Decidir", "Amar"],
+            8: ["Baños", "Baño hombres", "Baño mujeres", "Prohibido paso", "Flecha", "Salida emergencia", "Extintor", "Botiquín", "No fumar", "No estacionar", "Peligroso", "Cruce peatonal", "Estacionamiento", "Información", "Entrada", "Ascensor", "Use casco", "Escaleras eléctricas", "Discapacitados", "Piso mojado", "Toque timbre", "Use guantes", "Parada bus", "Parada taxi", "Estación metro", "Aeropuerto", "No tocar", "Alto", "Ceda el paso", "Peligro eléctrico", "Inflamable", "No girar derecha", "Guardia", "Silencio", "Ventanilla Rápida", "No beber agua", "Reciclaje", "Deposite basura", "Cortar abrir", "Solo autorizado"]
+        };
+        const CAT_NAMES = ["Objetos Hogar", "Transporte", "Naturaleza", "Deportes", "Profesiones", "Construcciones", "Acciones", "Señales"];
+
+        // --- ESTADO DE LA APP ---
+        let participants = JSON.parse(localStorage.getItem('pic_players')) || [];
+        let usedCategories = new Set(JSON.parse(localStorage.getItem('pic_cats')) || []);
+        let roundsTarget = localStorage.getItem('pic_rounds') || 1;
+        let timerConfig = localStorage.getItem('pic_time') || 60;
+        
+        let currentWords = [];
+        let history = [];
+        let turnQueue = [];
+        let currentParticipant = "";
+        let cycleCount = 1;
+        let timerInterval;
+        let timeLeft;
+
+        // --- CARGA INICIAL ---
+        window.onload = () => {
+            let bar = document.getElementById('progress-bar');
+            let w = 0;
+            let t = setInterval(() => {
+                w += 5; bar.style.width = w + '%';
+                if(w >= 100) { clearInterval(t); switchScreen('screen-categories'); }
+            }, 50);
+
+            document.getElementById('input-rounds').value = roundsTarget;
+            document.getElementById('input-timer-config').value = timerConfig;
+            renderParticipants();
+            renderCategories();
+        };
+
+        function switchScreen(id) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+        }
+
+        // --- GESTIÓN ESTUDIANTES ---
+        document.getElementById('btn-bulk-add').onclick = () => {
+            const raw = document.getElementById('bulk-names').value;
+            if(!raw.trim()) return;
+            const names = raw.split(/[\n,]+/).map(n => n.trim()).filter(n => n !== "");
+            participants = [...new Set([...participants, ...names])];
+            document.getElementById('bulk-names').value = "";
+            save(); renderParticipants();
+        };
+
+        function renderParticipants() {
+            const list = document.getElementById('participants-list');
+            list.innerHTML = "";
+            participants.forEach((n, i) => {
+                const item = document.createElement('div');
+                item.className = 'participant-item';
+                item.innerHTML = `<span style="font-size:0.4rem">${n}</span>
+                <div>
+                    <button class="pixel-btn small" onclick="editP(${i})">E</button>
+                    <button class="pixel-btn small red" onclick="deleteP(${i})">X</button>
+                </div>`;
+                list.appendChild(item);
+            });
+        }
+
+        function deleteP(i) { participants.splice(i,1); save(); renderParticipants(); }
+        function editP(i) { 
+            let n = prompt("Editar nombre:", participants[i]);
+            if(n) { participants[i] = n.trim(); save(); renderParticipants(); }
+        }
+
+        // --- LÓGICA DE JUEGO ---
+        function renderCategories() {
+            const cont = document.getElementById('category-list');
+            cont.innerHTML = "";
+            for(let i=1; i<=8; i++) {
+                const btn = document.createElement('button');
+                btn.className = `pixel-btn ${usedCategories.has(i) ? 'off' : ''}`;
+                btn.innerText = `${i}. ${CAT_NAMES[i-1]}`;
+                btn.onclick = () => startSession(i);
+                cont.appendChild(btn);
+            }
+        }
+
+        function startSession(id) {
+            if(participants.length === 0) return alert("Agrega estudiantes primero.");
+            usedCategories.add(id);
+            save(); renderCategories();
+            
+            roundsTarget = document.getElementById('input-rounds').value;
+            timerConfig = document.getElementById('input-timer-config').value;
+            save();
+
+            currentWords = [...DATABASE[id]].sort(() => Math.random() - 0.5);
+            history = [];
+            cycleCount = 1;
+            turnQueue = [...participants].sort(() => Math.random() - 0.5);
+            
+            initBoard();
+            switchScreen('screen-terms');
+            nextTurn();
+        }
+
+        function initBoard() {
+            const board = document.getElementById('matrix-board');
+            board.innerHTML = "";
+            for(let i=0; i<40; i++) {
+                const cell = document.createElement('button');
+                cell.className = "pixel-btn matrix-cell";
+                cell.innerText = i + 1;
+                cell.onclick = () => reveal(i, cell);
+                board.appendChild(cell);
+            }
+            updateHistory();
+        }
+
+        function nextTurn() {
+            if(turnQueue.length === 0) {
+                if(cycleCount < roundsTarget) {
+                    cycleCount++;
+                    turnQueue = [...participants].sort(() => Math.random() - 0.5);
+                    alert(`¡RONDA ${cycleCount} INICIADA!`);
+                } else {
+                    document.getElementById('display-turn').innerText = "FIN DE SESIÓN";
+                    document.getElementById('display-word').innerText = "---";
+                    return;
+                }
+            }
+            currentParticipant = turnQueue.shift();
+            document.getElementById('display-turn').innerText = `TURNO: ${currentParticipant}`;
+            document.getElementById('display-word').innerText = "ELIGA CASILLA";
+            document.getElementById('btn-next').style.display = "none";
+            resetTimer();
+        }
+
+        function reveal(i, el) {
+            if(el.classList.contains('used') || !currentParticipant) return;
+            const word = currentWords[i];
+            document.getElementById('display-word').innerText = word;
+            el.classList.add('used');
+            
+            // Guardar para el historial que se actualizará al dar "Próximo"
+            el.dataset.word = word;
+            el.dataset.user = currentParticipant;
+            
+            document.getElementById('btn-next').style.display = "inline-block";
+        }
+
+        // --- CRONÓMETRO ---
+        function resetTimer() {
+            clearInterval(timerInterval);
+            timeLeft = timerConfig;
+            updateTimerUI();
+        }
+
+        function updateTimerUI() {
+            const d = document.getElementById('timer-display');
+            let m = Math.floor(timeLeft / 60);
+            let s = timeLeft % 60;
+            d.innerText = `${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`;
+            timeLeft <= 10 ? d.classList.add('timer-warn') : d.classList.remove('timer-warn');
+        }
+
+        document.getElementById('btn-start-timer').onclick = () => {
+            clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                if(timeLeft > 0) { timeLeft--; updateTimerUI(); }
+                else { clearInterval(timerInterval); alert("¡TIEMPO AGOTADO!"); }
+            }, 1000);
+        };
+        document.getElementById('btn-stop-timer').onclick = () => clearInterval(timerInterval);
+
+        // --- BOTONES ACCIÓN ---
+        document.getElementById('btn-next').onclick = () => {
+            const lastWord = document.getElementById('display-word').innerText;
+            history.push(`${lastWord} - ${currentParticipant}`);
+            updateHistory();
+            nextTurn();
+        };
+
+        document.getElementById('btn-restore').onclick = () => {
+            usedCategories.clear(); save(); renderCategories();
+        };
+
+        document.getElementById('btn-back').onclick = () => switchScreen('screen-categories');
+
+        document.getElementById('btn-reset').onclick = () => {
+            if(confirm("¿Borrar todo (incluyendo estudiantes)?")) {
+                localStorage.clear(); location.reload();
+            }
+        };
+
+        document.getElementById('btn-shuffle').onclick = () => {
+            if(document.querySelector('.matrix-cell.used')) return alert("No se puede mezclar con juego iniciado.");
+            currentWords.sort(() => Math.random() - 0.5);
+            alert("¡Matriz mezclada!");
+        };
+
+        function updateHistory() {
+            const log = document.getElementById('history-log');
+            log.innerHTML = history.slice().reverse().map(h => `<div>> ${h}</div>`).join('');
+        }
+
+        function save() {
+            localStorage.setItem('pic_players', JSON.stringify(participants));
+            localStorage.setItem('pic_cats', JSON.stringify([...usedCategories]));
+            localStorage.setItem('pic_rounds', document.getElementById('input-rounds').value);
+            localStorage.setItem('pic_time', document.getElementById('input-timer-config').value);
+        }
+
+        // --- PDF ---
+        document.getElementById('btn-pdf').onclick = () => {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            doc.setFontSize(18); doc.text("REPORTE PICTIONARY 2026", 10, 20);
+            doc.setFontSize(10); doc.text(`Fecha: ${new Date().toLocaleString()}`, 10, 30);
+            doc.line(10, 35, 200, 35);
+            let y = 45;
+            history.forEach((h, i) => {
+                doc.text(`${i+1}. ${h}`, 15, y);
+                y += 7; if(y > 280) { doc.addPage(); y = 20; }
+            });
+            doc.save("Reporte_Pictionary.pdf");
+        };
+    </script>
+</body>
+</html>

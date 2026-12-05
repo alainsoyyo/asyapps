@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>asyapps.2026 - Class Planner</title>
+    <style>
+        /* --- PALETA DE COLORES Y VARIABLES --- */
+        :root {
+            --bg-crema: #FDFBF7;
+            --card-crema: #F5F1E6;
+            --turquesa: #2A9D8F;
+            --verde-olivo: #606C38;
+            --verde-olivo-light: #A3B18A;
+            --cian-desat: #5C8093;
+            --texto-oscuro: #2B2D42;
+            --blanco: #FFFFFF;
+            --gris-check: #D1CFC7;
+        }
+
+        /* --- ESTILOS GENERALES --- */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-crema);
+            color: var(--texto-oscuro);
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 500px;
+            background: var(--blanco);
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.05);
+            min-height: 80vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* --- HEADER & BRANDING --- */
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 24px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid var(--card-crema);
+        }
+
+        .logo-area {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .logo-emoji {
+            font-size: 1.8rem;
+        }
+
+        .logotipo {
+            font-weight: 700;
+            font-size: 1.2rem;
+            color: var(--cian-desat);
+            letter-spacing: 0.5px;
+        }
+
+        /* --- VISTAS (PANELES) --- */
+        .view {
+            display: none;
+            flex-direction: column;
+            gap: 16px;
+            flex-grow: 1;
+        }
+
+        .view.active {
+            display: flex;
+        }
+
+        h2 {
+            font-size: 1.3rem;
+            color: var(--verde-olivo);
+            margin-bottom: 8px;
+        }
+
+        /* --- BOTONES --- */
+        .btn {
+            background-color: var(--turquesa);
+            color: var(--blanco);
+            border: none;
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn:hover {
+            opacity: 0.9;
+        }
+
+        .btn-secondary {
+            background-color: var(--cian-desat);
+        }
+
+        .btn-outline {
+            background-color: transparent;
+            border: 2px solid var(--verde-olivo);
+            color: var(--verde-olivo);
+        }
+
+        .btn-danger {
+            background-color: #E63946;
+            padding: 6px 12px;
+            font-size: 0.85rem;
+        }
+
+        .btn-icon {
+            background: none;
+            border: none;
+            font-size: 1.2rem;
+            cursor: pointer;
+            padding: 4px;
+        }
+
+        /* --- FORMULARIOS --- */
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        label {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--cian-desat);
+        }
+
+        input, select, textarea {
+            padding: 10px;
+            border: 2px solid var(--card-crema);
+            border-radius: 8px;
+            font-size: 1rem;
+            background-color: var(--bg-crema);
+            color: var(--texto-oscuro);
+            outline: none;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            border-color: var(--turquesa);
+        }
+
+        /* --- LISTAS Y CARDS --- */
+        .list-container {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .class-item {
+            background-color: var(--card-crema);
+            padding: 14px;
+            border-radius: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 5px solid var(--verde-olivo);
+        }
+
+        .class-link {
+            font-weight: 600;
+            font-size: 1.1rem;
+            color: var(--texto-oscuro);
+            cursor: pointer;
+            flex-grow: 1;
+        }
+
+        .class-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        /* Actividades */
+        .activity-card {
+            background: var(--bg-crema);
+            border: 1px solid var(--card-crema);
+            border-radius: 8px;
+            padding: 12px;
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+        }
+
+        .activity-card.completed {
+            background-color: #F0EDE6;
+            border-color: var(--gris-check);
+        }
+
+        .activity-card.completed .activity-text {
+            text-decoration: line-line-through;
+            opacity: 0.5;
+        }
+
+        .activity-badge {
+            font-size: 0.75rem;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-weight: bold;
+            text-transform: uppercase;
+            display: inline-block;
+            margin-bottom: 4px;
+        }
+
+        /* Tags de tipos de actividad */
+        .badge-magistral { background: #E9C46A; color: #333; }
+        .badge-clase_práctica { background: var(--turquesa); color: white; }
+        .badge-vinculación { background: #F4A261; color: white; }
+        .badge-proyecto_macro { background: var(--verde-olivo); color: white; }
+        .badge-anuncio { background: #E63946; color: white; }
+        .badge-salida { background: var(--cian-desat); color: white; }
+        .badge-otro { background: #A3B18A; color: #333; }
+
+        .checkbox-container {
+            margin-top: 4px;
+        }
+
+        .checkbox-container input {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+
+        .activity-details {
+            flex-grow: 1;
+        }
+
+        .activity-text {
+            font-size: 0.95rem;
+            line-height: 1.4;
+        }
+
+        .nav-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <header>
+            <div class="logo-area">
+                <span class="logo-emoji">🐊</span>
+                <span class="logotipo">asyapps.2026</span>
+            </div>
+        </header>
+
+        <div id="view-main" class="view active">
+            <h2>Mis Clases</h2>
+            <div id="classes-list" class="list-container">
+                </div>
+            <button class="btn" onclick="showView('view-create-class')">➕ Crear Clase</button>
+        </div>
+
+        <div id="view-create-class" class="view">
+            <div class="nav-header">
+                <button class="btn-icon" onclick="showView('view-main')">⬅️</button>
+                <h2>Nueva Clase</h2>
+            </div>
+            <div class="form-group">
+                <label for="class-name">Nombre de la Clase / Sección:</label>
+                <input type="text" id="class-name" placeholder="Ej. Web Design I">
+            </div>
+            <button class="btn" onclick="saveClass()">Guardar y Entrar a Clase</button>
+        </div>
+
+        <div id="view-class-menu" class="view">
+            <div class="nav-header">
+                <button class="btn-icon" onclick="showView('view-main')">⬅️ Principal</button>
+                <h2 id="menu-class-title">Menú de Clase</h2>
+            </div>
+            <p style="font-size: 0.9rem; color: var(--cian-desat);">Agrega o edita las actividades planificadas para esta sesión.</p>
+            
+            <div id="class-menu-activities" class="list-container" style="margin-top: 10px;">
+                </div>
+
+            <button class="btn" onclick="showView('view-create-activity')">✨ Crear Actividad</button>
+            <button class="btn btn-secondary" onclick="showView('view-main')">Listo, regresar al Menú Principal</button>
+        </div>
+
+        <div id="view-create-activity" class="view">
+            <div class="nav-header">
+                <button class="btn-icon" onclick="showView('view-class-menu')">⬅️</button>
+                <h2 id="activity-form-title">Nueva Actividad</h2>
+            </div>
+            
+            <div class="form-group">
+                <label for="activity-type">Tipo de actividad:</label>
+                <select id="activity-type">
+                    <option value="magistral">Magistral</option>
+                    <option value="clase_práctica">Clase Práctica</option>
+                    <option value="vinculación">Vinculación</option>
+                    <option value="proyecto_macro">Proyecto Macro</option>
+                    <option value="anuncio">Anuncio</option>
+                    <option value="salida">Salida</option>
+                    <option value="otro">Otro</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="activity-desc">¿En qué consiste la actividad?</label>
+                <textarea id="activity-desc" rows="4" placeholder="Describe los detalles de la actividad..."></textarea>
+            </div>
+
+            <button class="btn" onclick="saveActivity()">Guardar Actividad</button>
+        </div>
+
+        <div id="view-class-check" class="view">
+            <div class="nav-header">
+                <button class="btn-icon" onclick="showView('view-main')">⬅️ Volver</button>
+                <h2 id="check-class-title">Checklist</h2>
+            </div>
+            
+            <div id="checklist-container" class="list-container">
+                </div>
+        </div>
+    </div>
+
+    <script>
+        // --- ESTADO DE LA APLICACIÓN ---
+        let classes = JSON.parse(localStorage.getItem('asy_classes')) || [];
+        let currentClassId = null;
+        let editingActivityIndex = null;
+
+        // --- NAVEGACIÓN ---
+        function showView(viewId) {
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            document.getElementById(viewId).classList.add('active');
+
+            // Renderizados automáticos al entrar a ciertas vistas
+            if (viewId === 'view-main') renderMain();
+            if (viewId === 'view-class-menu') renderClassMenu();
+            if (viewId === 'view-class-check') renderChecklist();
+        }
+
+        // --- LÓGICA DE CLASES ---
+        function saveClass() {
+            const nameInput = document.getElementById('class-name');
+            if (!nameInput.value.trim()) return alert('Por favor, introduce un nombre.');
+
+            const newClass = {
+                id: Date.now().toString(),
+                name: nameInput.value.trim(),
+                activities: []
+            };
+
+            classes.push(newClass);
+            saveToStorage();
+            
+            currentClassId = newClass.id;
+            nameInput.value = '';
+            showView('view-class-menu'); // Paso 1: Entra al menú de clase
+        }
+
+        function deleteClass(id, event) {
+            event.stopPropagation(); // Evita activar el click de la clase
+            if(confirm('¿Estás seguro de que deseas borrar esta clase y todas sus actividades?')) {
+                classes = classes.filter(c => c.id !== id);
+                saveToStorage();
+                renderMain();
+            }
+        }
+
+        // --- LÓGICA DE ACTIVIDADES ---
+        function openActivityMenu(id, event) {
+            event.stopPropagation();
+            currentClassId = id;
+            showView('view-class-menu');
+        }
+
+        function saveActivity() {
+            const type = document.getElementById('activity-type').value;
+            const desc = document.getElementById('activity-desc').value.trim();
+
+            if (!desc) return alert('Por favor, describe la actividad.');
+
+            const currentClass = classes.find(c => c.id === currentClassId);
+
+            const activityData = {
+                type: type,
+                description: desc,
+                completed: false
+            };
+
+            if (editingActivityIndex !== null) {
+                // Conservar el estado de completado si estamos editando
+                activityData.completed = currentClass.activities[editingActivityIndex].completed;
+                currentClass.activities[editingActivityIndex] = activityData;
+                editingActivityIndex = null;
+            } else {
+                currentClass.activities.push(activityData);
+            }
+
+            saveToStorage();
+            document.getElementById('activity-desc').value = '';
+            showView('view-class-menu'); // Paso 5: Regresa al menú de la clase
+        }
+
+        function toggleActivityCheck(index) {
+            const currentClass = classes.find(c => c.id === currentClassId);
+            currentClass.activities[index].completed = !currentClass.activities[index].completed;
+            saveToStorage();
+            renderChecklist(); // Refresca visualmente el estado inhabilitado/habilitado
+        }
+
+        // --- RENDERS DE INTERFAZ ---
+
+        // Render Menú Principal (Paso 0 y Paso 7)
+        function renderMain() {
+            const container = document.getElementById('classes-list');
+            container.innerHTML = '';
+
+            if (classes.length === 0) {
+                container.innerHTML = `<p style="color: var(--cian-desat); text-align:center; padding: 20px;">No hay clases programadas aún.</p>`;
+                return;
+            }
+
+            classes.forEach(c => {
+                const item = document.createElement('div');
+                item.className = 'class-item';
+                item.innerHTML = `
+                    <div class="class-link" onclick="goToChecklist('${c.id}')">📖 ${c.name}</div>
+                    <div class="class-actions">
+                        <button class="btn-icon" onclick="openActivityMenu('${c.id}', event)" title="Editar Actividades">⚙️</button>
+                        <button class="btn btn-danger" onclick="deleteClass('${c.id}', event)">Borrar</button>
+                    </div>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+        // Render Gestión de Actividades dentro de la Clase (Paso 1.5 y 5)
+        function renderClassMenu() {
+            const currentClass = classes.find(c => c.id === currentClassId);
+            document.getElementById('menu-class-title').innerText = currentClass.name;
+            
+            const container = document.getElementById('class-menu-activities');
+            container.innerHTML = '';
+
+            if(currentClass.activities.length === 0) {
+                container.innerHTML = `<p style="color: var(--cian-desat); font-size: 0.9rem;">Sin actividades añadidas.</p>`;
+                return;
+            }
+
+            currentClass.activities.forEach((act, index) => {
+                const actElem = document.createElement('div');
+                actElem.style = "background: var(--bg-crema); padding: 8px 12px; border-radius:6px; font-size:0.9rem; display:flex; justify-content:space-between; align-items:center;";
+                
+                // Formatear texto limpio para el tipo de actividad
+                const labelTipo = act.type.replace('_', ' ');
+
+                actElem.innerHTML = `
+                    <div>
+                        <span class="activity-badge badge-${act.type}">${labelTipo}</span>
+                        <p>${act.description.substring(0, 40)}${act.description.length > 40 ? '...' : ''}</p>
+                    </div>
+                    <button class="btn-icon" onclick="editActivity(${index})">✏️</button>
+                `;
+                container.appendChild(actElem);
+            });
+        }
+
+        function editActivity(index) {
+            const currentClass = classes.find(c => c.id === currentClassId);
+            const act = currentClass.activities[index];
+            
+            editingActivityIndex = index;
+            document.getElementById('activity-type').value = act.type;
+            document.getElementById('activity-desc').value = act.description;
+            document.getElementById('activity-form-title').innerText = "Editar Actividad";
+            showView('view-create-activity');
+        }
+
+        // Entrar directamente al modo ejecución/revisión (Paso 9)
+        function goToChecklist(id) {
+            currentClassId = id;
+            showView('view-class-check');
+        }
+
+        // Render modo Checklist (Paso 9 and 10)
+        function renderChecklist() {
+            const currentClass = classes.find(c => c.id === currentClassId);
+            document.getElementById('check-class-title').innerText = `Check: ${currentClass.name}`;
+            
+            const container = document.getElementById('checklist-container');
+            container.innerHTML = '';
+
+            if (currentClass.activities.length === 0) {
+                container.innerHTML = `<p style="color: var(--cian-desat); text-align:center; padding: 20px;">Esta clase no tiene actividades configuradas.</p>`;
+                return;
+            }
+
+            currentClass.activities.forEach((act, index) => {
+                const card = document.createElement('div');
+                card.className = `activity-card ${act.completed ? 'completed' : ''}`;
+                
+                const labelTipo = act.type.replace('_', ' ');
+
+                card.innerHTML = `
+                    <div class="checkbox-container">
+                        <input type="checkbox" ${act.completed ? 'checked' : ''} onchange="toggleActivityCheck(${index})">
+                    </div>
+                    <div class="activity-details">
+                        <span class="activity-badge badge-${act.type}">${labelTipo}</span>
+                        <div class="activity-text">${act.description}</div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        // --- STORAGE ---
+        function saveToStorage() {
+            localStorage.setItem('asy_classes', JSON.stringify(classes));
+        }
+
+        // Inicializar la App cargando el Menú Principal
+        renderMain();
+    </script>
+</body>
+</html>

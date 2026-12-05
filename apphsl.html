@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ToneQuest - Adivina el Color HSL</title>
+    <style>
+        :root {
+            --bg-color: #1e1e24;
+            --card-bg: #2a2a35;
+            --text-color: #f5f5f7;
+            --accent-color: #ff4757;
+            
+            /* Colores de feedback según reglas */
+            --match-100: #00ffff; /* Cian */
+            --match-90: #2ed573;  /* Verde */
+            --match-80: #ffa502;  /* Amarillo */
+            --match-low: #ff4757; /* Rojo */
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        header {
+            text-align: center;
+            max-width: 600px;
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            color: var(--match-100);
+            margin-bottom: 5px;
+        }
+
+        .instructions {
+            font-size: 0.9rem;
+            color: #a0a0b0;
+            line-height: 1.4;
+            background: #252530;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid var(--match-100);
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+            width: 100%;
+            max-width: 500px;
+            box-sizing: border-box;
+        }
+
+        /* Pantalla de Registro */
+        #setup-screen {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        label {
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+
+        input[type="text"], select, input[type="number"] {
+            background: #1e1e24;
+            border: 2px solid #3e3e50;
+            color: white;
+            padding: 10px;
+            border-radius: 6px;
+            font-size: 1rem;
+            outline: none;
+            transition: border 0.3s;
+        }
+
+        input[type="text"]:focus, select:focus {
+            border-color: var(--match-100);
+        }
+
+        button {
+            background-color: var(--match-90);
+            color: #121214;
+            border: none;
+            padding: 12px;
+            font-size: 1rem;
+            font-weight: bold;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: transform 0.1s, background 0.2s;
+        }
+
+        button:hover {
+            background-color: #26af5f;
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        /* Pantalla de Juego */
+        #game-screen {
+            display: none;
+        }
+
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            font-weight: bold;
+            background: #1e1e24;
+            padding: 10px;
+            border-radius: 6px;
+        }
+
+        .color-container {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+
+        .color-box {
+            width: 120px;
+            height: 120px;
+            border-radius: 8px;
+            border: 3px solid #3e3e50;
+            transition: background-color 0.3s;
+        }
+
+        #user-color-box {
+            background-color: black;
+        }
+
+        .input-group {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .input-box {
+            display: flex;
+            flex-direction: column;
+            text-align: center;
+        }
+
+        .input-box span {
+            font-size: 0.8rem;
+            margin-bottom: 5px;
+            color: #a0a0b0;
+        }
+
+        .input-box input {
+            text-align: center;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border-width: 3px;
+        }
+
+        /* Estados de Feedback en Inputs */
+        .color-low { border-color: var(--match-low) !important; color: var(--match-low); }
+        .color-80 { border-color: var(--match-80) !important; color: var(--match-80); }
+        .color-90 { border-color: var(--match-90) !important; color: var(--match-90); }
+        .color-100 { border-color: var(--match-100) !important; color: var(--match-100); }
+
+        #submit-btn {
+            width: 100%;
+            background-color: var(--match-100);
+        }
+        #submit-btn:hover { background-color: #00cbd4; }
+
+        /* Historial de Intentos */
+        .history {
+            margin-top: 20px;
+            border-top: 2px solid #3e3e50;
+            padding-top: 15px;
+        }
+
+        .history h3 {
+            margin: 0 0 10px 0;
+            font-size: 1rem;
+        }
+
+        .history-item {
+            display: flex;
+            justify-content: space-between;
+            background: #1e1e24;
+            padding: 8px 12px;
+            border-radius: 4px;
+            margin-bottom: 5px;
+            font-family: monospace;
+            font-size: 0.9rem;
+        }
+
+        #message {
+            text-align: center;
+            font-size: 1.3rem;
+            font-weight: bold;
+            margin-top: 15px;
+        }
+        
+        .success-text { color: var(--match-100); animation: pulse 1s infinite alternate; }
+        .fail-text { color: var(--match-low); }
+
+        @keyframes pulse {
+            from { transform: scale(1); }
+            to { transform: scale(1.03); }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>ToneQuest</h1>
+        <div class="instructions">
+            <strong>¿Cómo jugar?</strong> Deduce el color del cuadrado izquierdo ingresando sus valores HSL.<br>
+            • <strong>H (Tono):</strong> 0 a 360 | • <strong>S (Saturación):</strong> 0 a 100% | • <strong>L (Luminosidad):</strong> 0 a 100%<br>
+            El borde de las casillas te dirá qué tan cerca estás (Rojo: &lt;80%, Amarillo: 80-89%, Verde: 90-99%, Cian: ¡100%!).
+        </div>
+    </header>
+
+    <main class="card">
+        <div id="setup-screen">
+            <label for="username">Nombre o Alias:</label>
+            <input type="text" id="username" placeholder="Ej. ColorMaster" required>
+
+            <label for="level">Selecciona el Nivel:</label>
+            <select id="level">
+                <option value="easy">Principiante (3 min / 9 intentos)</option>
+                <option value="medium" selected>Intermedio (2 min / 6 intentos)</option>
+                <option value="expert">Experto (1 min / 3 intentos)</option>
+            </select>
+
+            <button id="start-btn">Comenzar Desafío</button>
+        </div>
+
+        <div id="game-screen">
+            <div class="status-bar">
+                <div>Intentos: <span id="attempts-left">0</span></div>
+                <div>Tiempo: <span id="timer">00:00</span></div>
+                <div>Puntos: <span id="score-display">0</span></div>
+            </div>
+
+            <div class="color-container">
+                <div id="target-color-box" class="color-box"></div>
+                <div id="user-color-box" class="color-box"></div>
+            </div>
+
+            <div class="input-group">
+                <div class="input-box">
+                    <span>Tono (H)</span>
+                    <input type="number" id="input-h" min="0" max="360" placeholder="0-360">
+                </div>
+                <div class="input-box">
+                    <span>Sat % (S)</span>
+                    <input type="number" id="input-s" min="0" max="100" placeholder="0-100">
+                </div>
+                <div class="input-box">
+                    <span>Lum % (L)</span>
+                    <input type="number" id="input-l" min="0" max="100" placeholder="0-100">
+                </div>
+            </div>
+
+            <button id="submit-btn">Enviar Intento</button>
+
+            <div id="message"></div>
+
+            <div class="history">
+                <h3>Intentos anteriores:</h3>
+                <div id="history-list"></div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // Variables globales del juego
+        let targetH, targetS, targetL;
+        let maxAttempts, attemptsLeft, timeLimit, timeLeft;
+        let timerInterval;
+        let playerName = "";
+        let gameOver = false;
+        let totalScore = 0;
+
+        const levels = {
+            easy: { attempts: 9, time: 180 },
+            medium: { attempts: 6, time: 120 },
+            expert: { attempts: 3, time: 60 }
+        };
+
+        function startGame() {
+            playerName = document.getElementById('username').value.trim() || "Jugador Anónimo";
+            const levelSelected = document.getElementById('level').value;
+            
+            maxAttempts = levels[levelSelected].attempts;
+            attemptsLeft = maxAttempts;
+            timeLimit = levels[levelSelected].time;
+            timeLeft = timeLimit;
+            gameOver = false;
+            totalScore = 0;
+
+            // Generar color aleatorio
+            targetH = Math.floor(Math.random() * 361);
+            targetS = Math.floor(Math.random() * 101);
+            targetL = Math.floor(Math.random() * 81) + 10; // Evitar negros o blancos puros (10% a 90%)
+
+            // Dibujar color objetivo
+            document.getElementById('target-color-box').style.backgroundColor = `hsl(${targetH}, ${targetS}%, ${targetL}%)`;
+            document.getElementById('user-color-box').style.backgroundColor = 'black';
+
+            // Resetear interfaz
+            document.getElementById('attempts-left').innerText = attemptsLeft;
+            document.getElementById('score-display').innerText = totalScore;
+            document.getElementById('history-list').innerHTML = '';
+            document.getElementById('message').innerHTML = '';
+            
+            ['h', 's', 'l'].forEach(id => {
+                const input = document.getElementById(`input-${id}`);
+                input.value = '';
+                input.className = '';
+                input.disabled = false;
+            });
+            document.getElementById('submit-btn').disabled = false;
+
+            // Cambiar de pantalla
+            document.getElementById('setup-screen').style.display = 'none';
+            document.getElementById('game-screen').style.display = 'block';
+
+            // Iniciar Reloj
+            startTimer();
+        }
+
+        function startTimer() {
+            updateTimerDisplay();
+            clearInterval(timerInterval); // Limpiar cualquier intervalo previo activo
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                updateTimerDisplay();
+                if (timeLeft <= 0) {
+                    endGame(false, "¡Se agotó el tiempo!");
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            const minutes = Math.floor(timeLeft / 60);
+            const seconds = timeLeft % 60;
+            document.getElementById('timer').innerText = 
+                `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        }
+
+        function calculateAccuracy(userVal, targetVal, maxVal) {
+            if (maxVal === 360) {
+                let diff = Math.abs(userVal - targetVal);
+                if (diff > 180) diff = 360 - diff;
+                return Math.max(0, 100 - (diff / 180) * 100);
+            }
+            let diff = Math.abs(userVal - targetVal);
+            return Math.max(0, 100 - diff);
+        }
+
+        function getFeedbackClass(accuracy) {
+            if (accuracy === 100) return 'color-100'; 
+            if (accuracy >= 90) return 'color-90';   
+            if (accuracy >= 80) return 'color-80';   
+            return 'color-low';                      
+        }
+
+        function makeAttempt() {
+            if (gameOver) return;
+
+            const valH = parseInt(document.getElementById('input-h').value);
+            const valS = parseInt(document.getElementById('input-s').value);
+            const valL = parseInt(document.getElementById('input-l').value);
+
+            if (isNaN(valH) || valH < 0 || valH > 360 ||
+                isNaN(valS) || valS < 0 || valS > 100 ||
+                isNaN(valL) || valL < 0 || valL > 100) {
+                alert("Por favor ingresa valores válidos en todas las casillas.");
+                return;
+            }
+
+            attemptsLeft--;
+            document.getElementById('attempts-left').innerText = attemptsLeft;
+
+            document.getElementById('user-color-box').style.backgroundColor = `hsl(${valH}, ${valS}%, ${valL}%)`;
+
+            const accH = calculateAccuracy(valH, targetH, 360);
+            const accS = calculateAccuracy(valS, targetS, 100);
+            const accL = calculateAccuracy(valL, targetL, 100);
+
+            document.getElementById('input-h').className = getFeedbackClass(accH);
+            document.getElementById('input-s').className = getFeedbackClass(accS);
+            document.getElementById('input-l').className = getFeedbackClass(accL);
+
+            const historyList = document.getElementById('history-list');
+            const item = document.createElement('div');
+            item.className = 'history-item';
+            item.innerHTML = `
+                <span>H: ${valH} (${Math.round(accH)}%)</span>
+                <span>S: ${valS}% (${Math.round(accS)}%)</span>
+                <span>L: ${valL}% (${Math.round(accL)}%)</span>
+            `;
+            historyList.prepend(item);
+
+            if (accH === 100 && accS === 100 && accL === 100) {
+                const pointsFromAttempts = attemptsLeft * 500;
+                const pointsFromTime = timeLeft * 10;
+                totalScore = 1000 + pointsFromAttempts + pointsFromTime;
+                document.getElementById('score-display').innerText = totalScore;
+
+                endGame(true, `¡Felicidades, ${playerName}! ¡Lograste el 100% perfecto!`);
+                return;
+            }
+
+            if (attemptsLeft <= 0) {
+                endGame(false, `Fin del juego. El color era HSL(${targetH}, ${targetS}%, ${targetL}%)`);
+            }
+        }
+
+        function endGame(isWin, msg) {
+            gameOver = true;
+            clearInterval(timerInterval);
+            
+            const messageDiv = document.getElementById('message');
+            messageDiv.innerHTML = msg;
+            messageDiv.className = isWin ? 'success-text' : 'fail-text';
+
+            ['h', 's', 'l'].forEach(id => document.getElementById(`input-${id}`).disabled = true);
+            document.getElementById('submit-btn').disabled = true;
+
+            const replayBtn = document.createElement('button');
+            replayBtn.innerText = "Jugar de Nuevo";
+            replayBtn.style.marginTop = "15px";
+            replayBtn.addEventListener('click', () => {
+                document.getElementById('setup-screen').style.display = 'flex';
+                document.getElementById('game-screen').style.display = 'none';
+            });
+            messageDiv.appendChild(document.createElement('br'));
+            messageDiv.appendChild(replayBtn);
+        }
+
+        // Enlaces de eventos seguros cuando el DOM está completamente cargado
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('start-btn').addEventListener('click', startGame);
+            document.getElementById('submit-btn').addEventListener('click', makeAttempt);
+        });
+    </script>
+</body>
+</html>
